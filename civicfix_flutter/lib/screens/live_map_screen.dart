@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../theme/app_theme.dart';
 import '../data/mock_data.dart';
+import '../data/complaint_store.dart';
 
 class LiveMapScreen extends StatefulWidget {
   const LiveMapScreen({super.key});
@@ -19,7 +20,7 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final all = demoComplaints();
+    final all = ComplaintStore.instance.items;
 
     return Container(
       color: AppColors.canvas,

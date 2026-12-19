@@ -8,7 +8,7 @@ class _StubVoice implements VoiceController {
   @override
   void start({
     required String lang,
-    required void Function(String text) onResult,
+    required void Function(String text, bool isFinal) onResult,
     required void Function() onEnd,
     void Function(String error)? onError,
   }) {

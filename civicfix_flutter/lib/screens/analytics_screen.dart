@@ -4,13 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../data/mock_data.dart';
+import '../data/complaint_store.dart';
 
 class AnalyticsScreen extends StatelessWidget {
   const AnalyticsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final all = demoComplaints();
+    final all = ComplaintStore.instance.items;
     final total = all.length;
     final resolved = all.where((c) => c.status == 'resolved').length;
     final merged = all.fold<int>(0, (s, c) => s + (c.reportsCount - 1));

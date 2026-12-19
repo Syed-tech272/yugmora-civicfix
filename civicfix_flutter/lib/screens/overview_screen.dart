@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../theme/app_theme.dart';
 import '../data/mock_data.dart';
+import '../data/complaint_store.dart';
 
 class OverviewScreen extends StatefulWidget {
   const OverviewScreen({super.key, this.onOpenMap, this.onOpenDepartments});
@@ -17,19 +18,28 @@ class OverviewScreen extends StatefulWidget {
 }
 
 class _OverviewScreenState extends State<OverviewScreen> {
-  List<Complaint> _all = demoComplaints();
+  final _store = ComplaintStore.instance;
+  List<Complaint> get _all => _store.items;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (mounted) setState(() => _all = demoComplaints());
+    // Live: rebuild when a new report is submitted anywhere in the app.
+    _store.addListener(_onStore);
+    // Keep the SLA / age labels ticking without wiping live data.
+    _timer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (mounted) setState(() {});
     });
+  }
+
+  void _onStore() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _store.removeListener(_onStore);
     _timer?.cancel();
     super.dispose();
   }

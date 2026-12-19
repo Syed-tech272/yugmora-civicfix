@@ -11,10 +11,12 @@ abstract class VoiceController {
   bool get isSupported;
 
   /// Start listening in [lang] (BCP-47, e.g. "hi-IN", "te-IN", "en-IN").
-  /// [onResult] gets the recognized text; [onEnd] fires when listening stops.
+  /// [onResult] gets the recognized text as it comes: `isFinal` is false for a
+  /// live (still-changing) guess and true when that chunk is committed.
+  /// [onEnd] fires when listening stops.
   void start({
     required String lang,
-    required void Function(String text) onResult,
+    required void Function(String text, bool isFinal) onResult,
     required void Function() onEnd,
     void Function(String error)? onError,
   });

@@ -16,7 +16,7 @@ class _WebVoice implements VoiceController {
   bool _active = false; // true while the user wants to keep dictating
 
   String _lang = 'en-IN';
-  void Function(String text)? _onResult;
+  void Function(String text, bool isFinal)? _onResult;
   void Function()? _onEnd;
   void Function(String error)? _onError;
 
@@ -32,7 +32,7 @@ class _WebVoice implements VoiceController {
   @override
   void start({
     required String lang,
-    required void Function(String text) onResult,
+    required void Function(String text, bool isFinal) onResult,
     required void Function() onEnd,
     void Function(String error)? onError,
   }) {
@@ -55,7 +55,7 @@ class _WebVoice implements VoiceController {
       final ctor = globalContext.getProperty(_ctorName.toJS) as JSFunction;
       final rec = ctor.callAsConstructor<JSObject>();
       rec.setProperty('lang'.toJS, _lang.toJS);
-      rec.setProperty('interimResults'.toJS, false.toJS);
+      rec.setProperty('interimResults'.toJS, true.toJS); // live, word-by-word
       rec.setProperty('continuous'.toJS, true.toJS); // don't stop at the first pause
       rec.setProperty('maxAlternatives'.toJS, 1.toJS);
 
@@ -65,19 +65,22 @@ class _WebVoice implements VoiceController {
           try {
             final results = event.getProperty('results'.toJS) as JSObject;
             final len = (results.getProperty('length'.toJS) as JSNumber).toDartInt;
-            // Only emit results that have finalised since this event fired.
             final startIdx = (event.getProperty('resultIndex'.toJS) as JSNumber).toDartInt;
-            final buf = StringBuffer();
+            // Final chunks committed in THIS event, plus the current interim tail.
+            final finalBuf = StringBuffer();
+            final interimBuf = StringBuffer();
             for (var i = startIdx; i < len; i++) {
               final r = results.getProperty(i.toString().toJS) as JSObject;
               final isFinal = (r.getProperty('isFinal'.toJS) as JSBoolean?)?.toDart ?? false;
-              if (!isFinal) continue;
               final alt = r.getProperty('0'.toJS) as JSObject;
               final t = (alt.getProperty('transcript'.toJS) as JSString).toDart;
-              buf.write(t);
+              (isFinal ? finalBuf : interimBuf).write(t);
             }
-            final out = buf.toString().trim();
-            if (out.isNotEmpty) _onResult?.call(out);
+            final fin = finalBuf.toString().trim();
+            final interim = interimBuf.toString().trim();
+            // Commit finalized text first, then show the live tail.
+            if (fin.isNotEmpty) _onResult?.call(fin, true);
+            if (interim.isNotEmpty) _onResult?.call(interim, false);
           } catch (_) {
             // ignore a malformed result event
           }

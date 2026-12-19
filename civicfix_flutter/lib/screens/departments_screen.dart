@@ -4,13 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../data/mock_data.dart';
+import '../data/complaint_store.dart';
 
 class DepartmentsScreen extends StatelessWidget {
   const DepartmentsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final all = demoComplaints();
+    final all = ComplaintStore.instance.items;
     return Container(
       color: AppColors.canvas,
       child: SingleChildScrollView(

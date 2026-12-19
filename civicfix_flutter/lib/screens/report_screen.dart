@@ -11,6 +11,8 @@ import 'package:latlong2/latlong.dart';
 import '../theme/app_theme.dart';
 import '../services/voice_input.dart';
 import '../services/camera_capture.dart';
+import '../data/complaint_store.dart';
+import '../client.dart';
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key, this.onGoToOverview});
@@ -28,6 +30,7 @@ class _ReportScreenState extends State<ReportScreen> {
   final _voice = createVoiceController();
   bool _listening = false;
   String _voiceLang = 'en-IN';
+  String _voiceBase = ''; // text committed so far; the live tail is shown after it
   static const _langs = {
     'en-IN': 'English',
     'hi-IN': 'हिंदी',
@@ -50,6 +53,13 @@ class _ReportScreenState extends State<ReportScreen> {
     'Drainage': 'Drainage & Sewage',
     'Garbage': 'Garbage & Sanitation',
     'Streetlight': 'Streetlights',
+  };
+  // category -> AI complaint type (what the backend/n8n classifier uses)
+  static const _typeFor = {
+    'Roads': 'pothole',
+    'Drainage': 'drainage',
+    'Garbage': 'garbage',
+    'Streetlight': 'streetlight',
   };
   // rough people-affected buckets for the live risk preview
   int get _affectedPeople => switch (_affects) { 'area' => 800, 'street' => 150, _ => 20 };
@@ -104,14 +114,21 @@ class _ReportScreenState extends State<ReportScreen> {
       _listening = true;
       _error = null;
       _success = null;
+      _voiceBase = _desc.text.trim(); // keep anything already typed
     });
     _voice.start(
       lang: _voiceLang,
-      onResult: (text) {
+      onResult: (text, isFinal) {
         if (!mounted) return;
-        final existing = _desc.text.trim();
         setState(() {
-          _desc.text = existing.isEmpty ? text : '$existing $text';
+          if (isFinal) {
+            // Commit the chunk so it can never be lost on a restart/pause.
+            _voiceBase = _join(_voiceBase, text);
+            _desc.text = _voiceBase;
+          } else {
+            // Live, still-changing tail shown after the committed text.
+            _desc.text = _join(_voiceBase, text);
+          }
           _desc.selection = TextSelection.collapsed(offset: _desc.text.length);
         });
       },
@@ -233,7 +250,50 @@ class _ReportScreenState extends State<ReportScreen> {
       _ => '24 hours',
     };
     final ref = 'CFX-${DateTime.now().millisecondsSinceEpoch % 100000}';
+
+    // 1) Show it on the staff side instantly (dashboard, map, queues).
+    ComplaintStore.instance.addReport(
+      title: _desc.text.trim(),
+      category: _category,
+      lat: _position!.latitude,
+      lng: _position!.longitude,
+      area: _address.text.trim(),
+      riskScore: _riskScore,
+      affectedPeople: _affectedPeople,
+    );
+    // 2) Persist to the backend + trigger the AI / email workflow. Fire and
+    //    forget so a backend hiccup never blocks the citizen's confirmation.
+    _sendToBackend(email);
+
     _showSubmitted(ref: ref, eta: eta, email: email);
+  }
+
+  // Send the complaint to Serverpod, which stores it and posts to the n8n
+  // workflow (classify -> route -> email the department + citizen).
+  Future<void> _sendToBackend(String email) async {
+    try {
+      await client.complaint.submitComplaint(
+        _desc.text.trim(),
+        _position!.latitude,
+        _position!.longitude,
+        type: _typeFor[_category] ?? 'other',
+        affects: _affects,
+        photoUrl: null,
+        deviceId: '',
+        email: email,
+        honeypot: '',
+        formAgeMs: 4000,
+      );
+    } catch (_) {
+      // Non-blocking: the live UI copy already shows; backend may be cold.
+    }
+  }
+
+  String _join(String a, String b) {
+    final x = a.trim(), y = b.trim();
+    if (x.isEmpty) return y;
+    if (y.isEmpty) return x;
+    return '$x $y';
   }
 
   // Clean "submitted" confirmation (not a technical dump). Resets the form.
@@ -324,6 +384,7 @@ class _ReportScreenState extends State<ReportScreen> {
       _confirm = false;
       _affects = 'street';
       _category = 'Roads';
+      _voiceBase = '';
       _error = null;
       _success = null;
     });
@@ -431,8 +492,8 @@ class _ReportScreenState extends State<ReportScreen> {
           TextField(
             controller: _desc,
             minLines: 3,
-            maxLines: 5,
-            maxLength: 500,
+            maxLines: 6,
+            maxLength: 2000,
             textCapitalization: TextCapitalization.sentences,
             decoration: _dec(hint: 'For example: a large pothole near the main road, risky at night.'),
             onChanged: (_) {
