@@ -50,8 +50,13 @@ class _CameraDialogState extends State<_CameraDialog> {
 
   Future<void> _start() async {
     try {
-      final constraints =
-          web.MediaStreamConstraints(video: true.toJS, audio: false.toJS);
+      // Ask for the REAR camera on phones ("environment"); "ideal" so laptops
+      // with only a front camera still work.
+      final videoConstraints = <String, Object>{
+        'facingMode': <String, Object>{'ideal': 'environment'},
+      }.jsify();
+      final constraints = web.MediaStreamConstraints(
+          video: videoConstraints ?? true.toJS, audio: false.toJS);
       final stream = await web.window.navigator.mediaDevices
           .getUserMedia(constraints)
           .toDart;
