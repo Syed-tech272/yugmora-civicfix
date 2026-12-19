@@ -1,0 +1,169 @@
+{
+  "name": "CivicFix - complaint router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "civicfix-complaint",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "n1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "civicfix-complaint"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"contents\": [{\"parts\": [{\"text\": \"You are a civic complaint classifier. Read the complaint and reply with ONLY one word from this list: pothole, garbage, streetlight, other. Complaint: {{ $json.body.description }}\"}]}]}",
+        "options": {}
+      },
+      "id": "n2",
+      "name": "Gemini Classify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Read Gemini's answer safely; default to 'other' if anything is missing.\nlet answer = '';\ntry { answer = $json?.candidates?.[0]?.content?.parts?.[0]?.text || ''; } catch (e) { answer = ''; }\nanswer = String(answer).toLowerCase().trim();\n\nconst types = ['pothole', 'garbage', 'streetlight'];\nconst type = types.find(t => answer.includes(t)) || 'other';\nconst teamMap = { pothole: 'Roads', garbage: 'Sanitation', streetlight: 'Electricity', other: 'Roads' };\nconst team = teamMap[type];\n\n// Original complaint from the Webhook (Serverpod sent id, description, lat, lng).\nconst b = ($('Webhook').first().json.body) || {};\nreturn [{ json: { id: b.id, type, team, description: b.description, lat: b.lat, lng: b.lng } }];\n"
+      },
+      "id": "n3",
+      "name": "Classify & Route",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://nominatim.openstreetmap.org/reverse?format=json&lat={{ $json.lat }}&lon={{ $json.lng }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "CivicFix-Hackathon/1.0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n4",
+      "name": "Get Area (Nominatim)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pull a short area name from Nominatim; if it failed, use 'Unknown'.\nlet area = 'Unknown';\ntry {\n  const a = $json.address || {};\n  area = a.suburb || a.city || a.town || a.village || a.county || a.state || 'Unknown';\n} catch (e) { area = 'Unknown'; }\n\nconst r = $('Classify & Route').first().json;\nreturn [{ json: { id: r.id, type: r.type, team: r.team, area, status: 'routed' } }];\n"
+      },
+      "id": "n5",
+      "name": "Build Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "n6",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Gemini Classify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Classify": {
+      "main": [
+        [
+          {
+            "node": "Classify & Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify & Route": {
+      "main": [
+        [
+          {
+            "node": "Get Area (Nominatim)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Area (Nominatim)": {
+      "main": [
+        [
+          {
+            "node": "Build Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Response": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
