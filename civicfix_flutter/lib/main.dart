@@ -3,12 +3,16 @@
 import 'package:flutter/material.dart';
 
 import 'client.dart';
+import 'data/complaint_store.dart';
 import 'theme/app_theme.dart';
 import 'widgets/app_shell.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeClient();
+  // Start pulling real complaints from the backend (and keep polling) so the
+  // staff board shows reports submitted from any device.
+  ComplaintStore.instance.init();
   runApp(const MyApp());
 }
 

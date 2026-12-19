@@ -251,41 +251,41 @@ class _ReportScreenState extends State<ReportScreen> {
     };
     final ref = 'CFX-${DateTime.now().millisecondsSinceEpoch % 100000}';
 
-    // 1) Show it on the staff side instantly (dashboard, map, queues).
-    ComplaintStore.instance.addReport(
-      title: _desc.text.trim(),
-      category: _category,
-      lat: _position!.latitude,
-      lng: _position!.longitude,
-      area: _address.text.trim(),
-      riskScore: _riskScore,
-      affectedPeople: _affectedPeople,
-    );
-    // 2) Persist to the backend + trigger the AI / email workflow. Fire and
-    //    forget so a backend hiccup never blocks the citizen's confirmation.
+    // Persist to the backend (stores in Postgres + triggers the n8n AI/email
+    // workflow), then show it on the staff side. Runs in the background so the
+    // citizen's confirmation is instant.
     _sendToBackend(email);
-
     _showSubmitted(ref: ref, eta: eta, email: email);
   }
 
-  // Send the complaint to Serverpod, which stores it and posts to the n8n
-  // workflow (classify -> route -> email the department + citizen).
+  // Send to Serverpod. On success the saved complaint is added to the shared
+  // store (so it shows on the staff board on every device via polling). If the
+  // backend is cold, fall back to a local copy so the demo still shows it.
   Future<void> _sendToBackend(String email) async {
     try {
-      await client.complaint.submitComplaint(
+      final saved = await client.complaint.submitComplaint(
         _desc.text.trim(),
         _position!.latitude,
         _position!.longitude,
         type: _typeFor[_category] ?? 'other',
         affects: _affects,
         photoUrl: null,
-        deviceId: '',
+        deviceId: 'citizen-web',
         email: email,
         honeypot: '',
         formAgeMs: 4000,
       );
+      ComplaintStore.instance.addApi(saved);
     } catch (_) {
-      // Non-blocking: the live UI copy already shows; backend may be cold.
+      ComplaintStore.instance.addReport(
+        title: _desc.text.trim(),
+        category: _category,
+        lat: _position!.latitude,
+        lng: _position!.longitude,
+        area: _address.text.trim(),
+        riskScore: _riskScore,
+        affectedPeople: _affectedPeople,
+      );
     }
   }
 

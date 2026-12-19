@@ -1,28 +1,70 @@
-// A single in-memory list of complaints shared by every screen, so a report
-// the citizen submits shows up instantly on the staff dashboard, map and
-// queues. Seeded with the synthetic demo load; new reports are prepended.
-// (The same submit also calls the Serverpod backend, which persists it and
-// triggers the n8n email workflow — this store is just the live UI copy.)
+// One shared, LIVE list of complaints for every screen. It pulls real
+// complaints from the Serverpod backend (so a report submitted on a phone
+// shows up on the staff laptop too) and merges them on top of the synthetic
+// demo load so the dashboard always looks populated.
+import 'dart:async';
+
+import 'package:civicfix_client/civicfix_client.dart' as api;
 import 'package:flutter/foundation.dart';
 
+import '../client.dart';
 import 'mock_data.dart';
 
 class ComplaintStore extends ChangeNotifier {
   ComplaintStore._() {
-    _items = demoComplaints();
+    _demo = demoComplaints();
   }
   static final ComplaintStore instance = ComplaintStore._();
 
-  late List<Complaint> _items;
+  late List<Complaint> _demo; // synthetic seed (stays for a full-looking board)
+  List<Complaint> _live = []; // real complaints from the backend DB
   int _nextId = 9000;
+  Timer? _poll;
+  bool _started = false;
 
-  /// Newest first.
-  List<Complaint> get items => List.unmodifiable(_items);
+  /// Real submissions first (newest), then the demo load.
+  List<Complaint> get items => [..._live, ..._demo];
 
-  /// Add a freshly submitted citizen report so it appears live everywhere.
+  /// Start fetching from the backend and keep polling so the staff board
+  /// updates when anyone submits from any device. Safe to call more than once.
+  void init() {
+    if (_started) return;
+    _started = true;
+    refresh();
+    _poll = Timer.periodic(const Duration(seconds: 8), (_) => refresh());
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  /// Pull the authoritative list from the server.
+  Future<void> refresh() async {
+    try {
+      final list = await client.complaint.listComplaints();
+      _live = list
+          .where((s) => !s.description.trim().toUpperCase().startsWith('SMOKE TEST'))
+          .map(_fromApi)
+          .toList();
+      notifyListeners();
+    } catch (_) {
+      // Offline / backend cold — keep showing what we have.
+    }
+  }
+
+  /// Instantly show a just-saved complaint (returned by submitComplaint).
+  void addApi(api.Complaint c) {
+    _live = [_fromApi(c), ..._live.where((x) => x.id != (c.id ?? -1))];
+    notifyListeners();
+  }
+
+  /// Fallback when the backend call failed: show a synthetic local copy so the
+  /// demo still works (reconciled away on the next successful poll).
   Complaint addReport({
     required String title,
-    required String category, // Roads | Drainage | Garbage | Streetlight
+    required String category,
     required double lat,
     required double lng,
     required String area,
@@ -30,7 +72,6 @@ class ComplaintStore extends ChangeNotifier {
     required int affectedPeople,
   }) {
     final m = _map(category);
-    final priority = riskScore >= 45 ? 'high' : (riskScore >= 30 ? 'medium' : 'low');
     final c = Complaint(
       id: _nextId++,
       title: title,
@@ -39,7 +80,7 @@ class ComplaintStore extends ChangeNotifier {
       team: m.$2,
       department: m.$3,
       status: 'open',
-      priority: priority,
+      priority: riskScore >= 45 ? 'high' : (riskScore >= 30 ? 'medium' : 'low'),
       assigned: false,
       assignee: '',
       lat: lat,
@@ -50,10 +91,63 @@ class ComplaintStore extends ChangeNotifier {
       affectedPeople: affectedPeople,
       recurring: false,
     );
-    _items = [c, ..._items];
+    _live = [c, ..._live];
     notifyListeners();
     return c;
   }
+
+  // ---- mapping: server Complaint -> UI Complaint ----
+  Complaint _fromApi(api.Complaint s) {
+    final type = (s.type).isEmpty ? 'other' : s.type;
+    final m = _map(_categoryFor(type));
+    return Complaint(
+      id: s.id ?? _nextId++,
+      title: _titleFrom(s.description),
+      category: m.$4,
+      type: type,
+      team: (s.team == null || s.team!.isEmpty) ? m.$2 : s.team!,
+      department: (s.department == null || s.department!.isEmpty) ? m.$3 : s.department!,
+      status: _statusFor(s.status),
+      priority: _priorityFor(s.priority, s.riskScore),
+      assigned: false,
+      assignee: '',
+      lat: s.lat,
+      lng: s.lng,
+      area: (s.area == null || s.area!.isEmpty) ? 'Reported location' : s.area!,
+      createdAt: s.createdAt.toLocal(),
+      reportsCount: s.reportsCount,
+      affectedPeople: s.affectedPeople ?? 0,
+      recurring: false,
+    );
+  }
+
+  String _titleFrom(String desc) {
+    final t = desc.trim().replaceAll('\n', ' ');
+    if (t.isEmpty) return 'Citizen report';
+    return t.length <= 48 ? t : '${t.substring(0, 48)}…';
+  }
+
+  String _statusFor(String s) => switch (s.toLowerCase()) {
+        'resolved' => 'resolved',
+        'in_progress' || 'in-progress' || 'assigned' => 'in_progress',
+        _ => 'open', // received / routed / new
+      };
+
+  String _priorityFor(String? p, int? risk) {
+    final v = (p ?? '').toLowerCase();
+    if (v == 'critical' || v == 'high') return 'high';
+    if (v == 'medium') return 'medium';
+    if (v == 'low') return 'low';
+    final r = risk ?? 0;
+    return r >= 45 ? 'high' : (r >= 30 ? 'medium' : 'low');
+  }
+
+  String _categoryFor(String type) => switch (type) {
+        'drainage' => 'Drainage',
+        'garbage' => 'Garbage',
+        'streetlight' => 'Streetlight',
+        _ => 'Roads',
+      };
 
   // category -> (type, team, department, model-category)
   (String, String, String, String) _map(String cat) => switch (cat) {
