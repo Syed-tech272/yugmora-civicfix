@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CivicFix Jury Script</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0B1F3A; --amber:#F59E0B; --amber-deep:#B45309;
+    --canvas:#FBF8F2; --surface:#FFFFFF; --line:#ECE7DD;
+    --ink:#15202E; --muted:#5B6673; --green:#16A34A;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--canvas); color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif; line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:900px; margin:0 auto; padding:0 20px 64px;}
+  h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif; margin:0;}
+
+  /* Header */
+  header{
+    background:var(--navy); color:#fff; border-radius:0 0 22px 22px;
+    padding:30px 32px 28px; margin-bottom:26px;
+  }
+  .brandrow{display:flex; align-items:center; gap:12px;}
+  .logo{width:42px;height:42px;border-radius:11px;background:var(--amber);
+    display:flex;align-items:center;justify-content:center;font-size:22px;}
+  .brandrow h1{font-size:26px;font-weight:800;letter-spacing:-.3px;}
+  .sub{color:#9FB0C7;font-size:13.5px;margin-top:2px;}
+  .tagstrip{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;}
+  .tag{background:rgba(255,255,255,.1);border-radius:999px;padding:6px 13px;
+    font-size:12.5px;font-weight:600;color:#DCE4EF;}
+  .tag.amber{background:var(--amber);color:var(--navy);}
+
+  /* How to use */
+  .howto{background:#FFF6E9;border:1px solid #FCE3BD;border-radius:14px;
+    padding:14px 16px;margin-bottom:26px;font-size:14px;color:#7a5600;}
+  .howto b{color:#5a3f00;}
+
+  /* Section titles */
+  .sectitle{display:flex;align-items:center;gap:10px;margin:30px 0 14px;}
+  .sectitle .bar{width:4px;height:20px;background:var(--amber);border-radius:2px;}
+  .sectitle h2{font-size:18px;font-weight:800;}
+
+  /* Hook box */
+  .hook{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--amber);
+    border-radius:14px;padding:18px 20px;font-size:17px;line-height:1.6;}
+  .hook .lbl{font-size:12px;font-weight:700;letter-spacing:.6px;color:var(--amber-deep);
+    text-transform:uppercase;display:block;margin-bottom:6px;}
+
+  /* Speaker cards */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;
+    padding:20px 22px;margin-bottom:16px;}
+  .who{display:flex;align-items:center;gap:13px;margin-bottom:6px;}
+  .num{width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex:0 0 auto;}
+  .who h3{font-size:17px;font-weight:800;}
+  .role{font-size:12.5px;color:var(--muted);font-weight:600;}
+  .time{margin-left:auto;background:#F1F5F9;color:var(--muted);font-size:11.5px;
+    font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;}
+  .say{margin:10px 0 0;padding:0;list-style:none;}
+  .say li{position:relative;padding:7px 0 7px 26px;font-size:15.5px;line-height:1.55;
+    border-top:1px dashed var(--line);}
+  .say li:first-child{border-top:none;}
+  .say li::before{content:"";position:absolute;left:4px;top:15px;width:8px;height:8px;
+    border-radius:50%;background:var(--amber);}
+
+  /* Q&A */
+  .qa{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:6px 18px;margin-bottom:10px;}
+  .qa .q{font-weight:700;color:var(--navy);padding:12px 0 4px;font-size:15px;}
+  .qa .a{color:var(--ink);padding:0 0 12px;font-size:14.5px;}
+  .qa .a b{color:var(--amber-deep);}
+
+  .closing{background:var(--navy);color:#fff;border-radius:16px;padding:20px 22px;
+    font-size:16.5px;line-height:1.6;margin-top:8px;}
+  .closing .lbl{color:var(--amber);font-weight:700;font-size:12px;letter-spacing:.6px;
+    text-transform:uppercase;display:block;margin-bottom:6px;}
+
+  .foot{text-align:center;color:var(--muted);font-size:12.5px;margin-top:30px;}
+
+  @media print{
+    body{background:#fff;}
+    header{border-radius:0;}
+    .card,.hook,.qa,.closing{break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brandrow">
+      <div class="logo">🏙️</div>
+      <div>
+        <h1>CivicFix — Jury Round 1</h1>
+        <div class="sub">What each of us says · plain and simple · Team AI Avengers</div>
+      </div>
+    </div>
+    <div class="tagstrip">
+      <span class="tag amber">Domain: AI</span>
+      <span class="tag">Problem Statement 1 · City complaint router</span>
+      <span class="tag">~2–3 minutes total</span>
+    </div>
+  </header>
+
+  <div class="howto">
+    <b>How to use this:</b> We speak in order — Syed → Nazeer → Ibrahim → Anas → Syed closes.
+    Say your lines in your own words; these are just reminders. Keep it slow and simple. Smile. 🙂
+  </div>
+
+  <!-- HOOK everyone should know -->
+  <div class="sectitle"><span class="bar"></span><h2>The 20-second hook (we all know this)</h2></div>
+  <div class="hook">
+    <span class="lbl">If you only remember one thing</span>
+    “People report potholes, garbage and broken streetlights every day — but complaints reach the
+    wrong team or get no answer. <b>CivicFix</b> takes the report, lets <b>AI sort it</b> and send it
+    to the right team automatically, and shows staff everything <b>live on a dashboard</b>.”
+  </div>
+
+  <!-- SPEAKER 1 -->
+  <div class="sectitle"><span class="bar"></span><h2>Who says what</h2></div>
+
+  <div class="card">
+    <div class="who">
+      <div class="num">1</div>
+      <div>
+        <h3>Syed — Opening + the AI brain</h3>
+        <div class="role">Team lead · n8n workflow</div>
+      </div>
+      <span class="time">~40 sec</span>
+    </div>
+    <ul class="say">
+      <li>“Good morning. We are <b>Team AI Avengers</b>, and our project is <b>CivicFix</b>.”</li>
+      <li>“The problem: in any city, people report potholes, garbage, broken streetlights — but the
+          complaint goes to the wrong department, or nobody answers, and no one can track it.”</li>
+      <li>“CivicFix fixes that. A citizen reports a problem; our <b>n8n workflow</b> is the brain —
+          it sends the complaint to <b>Google Gemini (AI)</b>, which decides the type, and routes it
+          to the correct team and area automatically.”</li>
+      <li>“n8n does the real work: it has a trigger, the AI step, a decision for which team, and
+          error handling — not just a notification at the end.”</li>
+    </ul>
+  </div>
+
+  <!-- SPEAKER 2 -->
+  <div class="card">
+    <div class="who">
+      <div class="num">2</div>
+      <div>
+        <h3>Nazeer — The citizen app</h3>
+        <div class="role">Flutter · Report an Issue screen</div>
+      </div>
+      <span class="time">~30 sec</span>
+    </div>
+    <ul class="say">
+      <li>“This is what a normal citizen sees. It is very simple.”</li>
+      <li>“You add a <b>photo</b>, pick the <b>type</b> of problem, write a short <b>description</b>,
+          and tap <b>‘Use current location’</b> — it pins the exact spot on the map.”</li>
+      <li>“Then you add the address and tap <b>Submit</b>. That’s it — three easy steps, even for a
+          non-technical person.”</li>
+      <li>“On the side we show ‘How it works’ so anyone understands it in seconds.”</li>
+    </ul>
+  </div>
+
+  <!-- SPEAKER 3 -->
+  <div class="card">
+    <div class="who">
+      <div class="num">3</div>
+      <div>
+        <h3>Ibrahim — The staff dashboard + demo</h3>
+        <div class="role">Flutter · Operations Center &amp; live map</div>
+      </div>
+      <span class="time">~40 sec</span>
+    </div>
+    <ul class="say">
+      <li>“This is what the city staff see — the <b>Operations Center</b>.”</li>
+      <li>“At the top, <b>‘Needs attention’</b> shows what is overdue, unassigned, or close to its
+          deadline — so staff act on the right things first.”</li>
+      <li>“These number cards show open issues, overdue, unassigned, and average response time.”</li>
+      <li>“Here is the <b>live map</b> — every complaint as a coloured pin, and a list beside it.
+          Tap any complaint and it highlights on the map.”</li>
+      <li><b>Demo line:</b> “Watch — I submit a pothole… it is auto-tagged ‘Roads’, routed to the
+          Roads team, and appears here live.”</li>
+    </ul>
+  </div>
+
+  <!-- SPEAKER 4 -->
+  <div class="card">
+    <div class="who">
+      <div class="num">4</div>
+      <div>
+        <h3>Anas — Backend &amp; why it’s all free</h3>
+        <div class="role">Serverpod + Postgres · deployment</div>
+      </div>
+      <span class="time">~30 sec</span>
+    </div>
+    <ul class="say">
+      <li>“Behind the app, our <b>Serverpod</b> backend with a <b>Postgres</b> database stores every
+          complaint — and it is <b>already deployed live on Serverpod Cloud</b>, not just on a laptop.”</li>
+      <li>“When a complaint is saved, the backend calls our n8n workflow, and n8n calls back to mark
+          it routed — the full loop.”</li>
+      <li>“The whole system is <b>100% free</b> — Gemini free tier, OpenStreetMap for maps, free
+          hackathon cloud credits. <b>No credit card, and only synthetic data</b>, no real people.”</li>
+    </ul>
+  </div>
+
+  <!-- CLOSING -->
+  <div class="sectitle"><span class="bar"></span><h2>Closing (Syed)</h2></div>
+  <div class="closing">
+    <span class="lbl">The one-line finish</span>
+    “So CivicFix is <b>real AI routing, not just a form</b> — with a live staff dashboard and the
+    whole system already on the cloud, built fully free. Thank you — we’re happy to take questions.”
+  </div>
+
+  <!-- Q&A -->
+  <div class="sectitle"><span class="bar"></span><h2>If the jury asks… (simple answers)</h2></div>
+
+  <div class="qa"><div class="q">Q: Where exactly does n8n do the work?</div>
+    <div class="a">A: n8n is the <b>core logic</b>. It gets the complaint, sends the text to Gemini to
+      classify, decides the team with a rule, calls the backend to save the routing, and handles errors
+      if the AI step fails.</div></div>
+
+  <div class="qa"><div class="q">Q: Is this really working or just screens?</div>
+    <div class="a">A: The backend is <b>live on the cloud</b>, the AI workflow is <b>built and tested</b>,
+      and both app screens work. We are connecting the final live submit — the pieces are all real.</div></div>
+
+  <div class="qa"><div class="q">Q: How much does it cost to run?</div>
+    <div class="a">A: <b>Zero.</b> Gemini free tier, OpenStreetMap (free, no key), and free cloud credits.
+      No credit card anywhere.</div></div>
+
+  <div class="qa"><div class="q">Q: What if the AI classifies wrong?</div>
+    <div class="a">A: There is a <b>human-in-the-loop</b> — staff can reassign from the dashboard, and
+      risky or unclear cases are flagged for a person to approve.</div></div>
+
+  <div class="qa"><div class="q">Q: Can it scale / handle other problem types?</div>
+    <div class="a">A: Yes — add a new type and team in one place, and n8n routes it. Stretch goals:
+      Telugu/Hindi support and a live hotspot heatmap.</div></div>
+
+  <div class="foot">CivicFix · Team AI Avengers · Yugmora 2026 — press Ctrl/⌘ + P to print these notes</div>
+
+</div>
+</body>
+</html>
