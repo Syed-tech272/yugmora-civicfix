@@ -17,13 +17,16 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The URL picks the door: /staff opens the operations console, anything
+    // else opens the citizen app. The sidebar toggle can still switch either way.
+    final startStaff = Uri.base.path.toLowerCase().contains('staff');
     return MaterialApp(
       title: 'CivicFix',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: ThemeMode.light,
-      home: const AppShell(),
+      home: AppShell(initialRole: startStaff ? Role.staff : Role.citizen),
     );
   }
 }

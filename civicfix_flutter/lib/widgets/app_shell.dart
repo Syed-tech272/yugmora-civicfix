@@ -3,6 +3,7 @@
 // Staff (internal: overview, map, departments, analytics). One web URL.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import '../screens/report_screen.dart';
@@ -41,15 +42,15 @@ const _staffNav = <_NavItem>[
 List<_NavItem> _navFor(Role r) => r == Role.citizen ? _citizenNav : _staffNav;
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, this.initial = Section.report});
-  final Section initial;
+  const AppShell({super.key, this.initialRole = Role.citizen});
+  final Role initialRole;
   @override
   State<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends State<AppShell> {
-  late Section _section = widget.initial;
-  Role _role = Role.citizen;
+  late Role _role = widget.initialRole;
+  late Section _section = _navFor(widget.initialRole).first.section;
 
   void _select(Section s, {bool fromDrawer = false}) {
     setState(() => _section = s);
@@ -61,6 +62,10 @@ class _AppShellState extends State<AppShell> {
       _role = r;
       _section = _navFor(r).first.section; // jump to that door's first screen
     });
+    // Keep the address bar in sync so the link is shareable: / vs /staff.
+    SystemNavigator.routeInformationUpdated(
+      uri: Uri.parse(r == Role.staff ? '/staff' : '/'),
+    );
   }
 
   String get _title {
