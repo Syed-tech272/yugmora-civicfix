@@ -1,0 +1,30 @@
+services:
+  # Development services
+  postgres:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "8090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: civicfix
+      POSTGRES_PASSWORD: "10xs64OGfMNfI_pUYbqII3fev7J2fmgY"
+    volumes:
+      - civicfix_data:/var/lib/postgresql/data
+
+
+  # Test services
+  postgres_test:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "9090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: civicfix_test
+      POSTGRES_PASSWORD: "ksULsBXTR6a9ZaqzhO45HQLbUquJZR4u"
+    volumes:
+      - civicfix_test_data:/var/lib/postgresql/data
+
+
+volumes:
+  civicfix_data:
+  civicfix_test_data:

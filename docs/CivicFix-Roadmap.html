@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CivicFix build plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --ink:#e8edf3; --mut:#9aa4b2; --line:#2a323d;
+  --acc:#39d98a; --acc2:#2bb673; --flutter:#54c5f8; --n8n:#ff6d5a; --server:#c792ea; --warn:#ffcf5c;
+}
+:root:not([data-theme=dark]){ }
+@media (prefers-color-scheme: light){
+  :root:not([data-theme=dark]){--bg:#f4f6f9;--panel:#ffffff;--panel2:#f0f3f7;--ink:#141a21;--mut:#5a6673;--line:#dde3ea;--acc:#17a866;--acc2:#0f8f54;--flutter:#1676b8;--n8n:#d8442f;--server:#7a3fd0;--warn:#b7791f;}
+}
+:root[data-theme=dark]{--bg:#0e1116;--panel:#161b22;--panel2:#1c232d;--ink:#e8edf3;--mut:#9aa4b2;--line:#2a323d;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.55;font-size:15px}
+.wrap{max-width:1080px;margin:0 auto;padding:30px 20px 70px}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;letter-spacing:-.01em;line-height:1.15}
+h1{font-size:clamp(28px,5vw,42px);margin:0 0 6px}
+h2{font-size:22px;margin:38px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:16px;margin:0 0 6px}
+.tag{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--acc);background:color-mix(in srgb,var(--acc) 15%,transparent);padding:3px 10px;border-radius:999px}
+.sub{color:var(--mut);font-size:16px;max-width:70ch;margin:8px 0 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0}
+.grid{display:grid;gap:14px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.chip{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:6px;margin:2px 3px 2px 0}
+.c-f{background:color-mix(in srgb,var(--flutter) 18%,transparent);color:var(--flutter)}
+.c-n{background:color-mix(in srgb,var(--n8n) 18%,transparent);color:var(--n8n)}
+.c-s{background:color-mix(in srgb,var(--server) 20%,transparent);color:var(--server)}
+.c-w{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:600}
+td.h{white-space:nowrap;font-weight:600;color:var(--acc)}
+.who{font-weight:600}
+.role{border-left:4px solid var(--line);padding-left:14px;margin:12px 0}
+.role.f{border-color:var(--flutter)} .role.n{border-color:var(--n8n)} .role.s{border-color:var(--server)} .role.i{border-color:var(--acc)}
+.role b{font-size:15px}
+.mut{color:var(--mut)}
+ul{margin:6px 0;padding-left:20px} li{margin:3px 0}
+.win{background:color-mix(in srgb,var(--acc) 12%,transparent);border:1px solid var(--acc);border-radius:12px;padding:16px 20px}
+.win li{margin:5px 0}
+code{background:var(--panel2);padding:1px 6px;border-radius:5px;font-size:13px;font-family:ui-monospace,monospace}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:12.5px;font-family:ui-monospace,monospace;line-height:1.5}
+.arch{width:100%;height:auto;display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:12px 0}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mut);margin-top:6px}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:12px;height:12px;border-radius:3px}
+.foot{color:var(--mut);font-size:13px;margin-top:40px;border-top:1px solid var(--line);padding-top:16px}
+.k{font-size:12px;color:var(--mut)}
+.pill-row{margin:10px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<span class="tag">Yugmora 2026 · 24-hour hackathon · Hyderabad</span>
+<h1>CivicFix — build plan</h1>
+<p class="sub">A city complaint router that <b>auto-sorts, routes and escalates</b> citizen reports. Flutter app + Serverpod live backend + an n8n automation brain. This is the one most teams can't build well — and it's exactly what our team already does best.</p>
+
+<div class="win" style="margin-top:18px">
+<h3 style="margin-top:0">Why this wins (built to the judging sheet)</h3>
+<ul>
+<li><b>n8n workflow &amp; error handling — 30%:</b> our strongest area. AI classify → de-dup nearby → route → escalate on a timer → human approval → recover when any step fails.</li>
+<li><b>Usefulness — 25%:</b> a real civic problem a company cares about; works with real teams and SLAs.</li>
+<li><b>Live demo — 25%:</b> two screens — citizen reports on one phone, the staff dashboard lights up <b>live</b> on the other, auto-routed, and escalates by itself. Undeniable.</li>
+<li><b>Originality 10% + Presentation 10%:</b> most teams show one tool; we show three working as one system, cleanly presented.</li>
+</ul>
+</div>
+
+<h2>The three tools, and who owns what</h2>
+<div class="grid g3">
+  <div class="panel"><span class="chip c-f">Flutter</span><h3>The face</h3><p class="mut" style="margin:0">What people tap: the citizen report form + live status, and the staff dashboard + hotspot map.</p></div>
+  <div class="panel"><span class="chip c-n">n8n</span><h3>The brain</h3><p class="mut" style="margin:0"><b>Required to run the core logic.</b> Classify, de-dup, route, escalate, approve, handle errors.</p></div>
+  <div class="panel"><span class="chip c-s">Serverpod · Dart</span><h3>The memory + messenger</h3><p class="mut" style="margin:0">Stores complaints in Postgres and <b>pushes live updates</b> to every screen in real time.</p></div>
+</div>
+
+<h2>How it works (the flow)</h2>
+<svg class="arch" viewBox="0 0 980 420" role="img" aria-label="CivicFix architecture: the Flutter citizen app and staff dashboard talk to the Serverpod backend, which stores data in Postgres and calls the n8n brain over a webhook; n8n classifies with AI, checks duplicates, routes, escalates and calls external services, then updates Serverpod which pushes live updates back to both apps.">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+  </defs>
+  <style>
+    .bx{fill:var(--panel2);stroke:var(--line);stroke-width:1.5}
+    .lbl{font:600 14px 'Space Grotesk',sans-serif;fill:var(--ink)}
+    .sm{font:12px Inter,sans-serif;fill:var(--mut)}
+    .ln{stroke:var(--mut);stroke-width:2;fill:none}
+    .lnk{font:600 11.5px Inter,sans-serif;fill:var(--mut)}
+  </style>
+  <!-- Flutter -->
+  <rect class="bx" x="30" y="40" width="190" height="70" rx="10" style="stroke:var(--flutter)"/>
+  <text class="lbl" x="44" y="68">Citizen app</text><text class="sm" x="44" y="90">Flutter · report + status</text>
+  <rect class="bx" x="30" y="300" width="190" height="70" rx="10" style="stroke:var(--flutter)"/>
+  <text class="lbl" x="44" y="328">Staff dashboard</text><text class="sm" x="44" y="350">Flutter · live list + map</text>
+  <!-- Serverpod -->
+  <rect class="bx" x="390" y="150" width="210" height="110" rx="10" style="stroke:var(--server)"/>
+  <text class="lbl" x="406" y="188">Serverpod (Dart)</text><text class="sm" x="406" y="210">real-time + REST</text><text class="sm" x="406" y="230">+ Postgres (complaints)</text>
+  <!-- n8n -->
+  <rect class="bx" x="740" y="40" width="210" height="150" rx="10" style="stroke:var(--n8n)"/>
+  <text class="lbl" x="756" y="68">n8n — the brain</text>
+  <text class="sm" x="756" y="90">AI classify</text><text class="sm" x="756" y="108">de-dup nearby</text>
+  <text class="sm" x="756" y="126">route to team</text><text class="sm" x="756" y="144">escalate on timer</text>
+  <text class="sm" x="756" y="162">human approve · errors</text>
+  <!-- external -->
+  <rect class="bx" x="740" y="300" width="210" height="70" rx="10" style="stroke:var(--warn)"/>
+  <text class="lbl" x="756" y="328">External services</text><text class="sm" x="756" y="350">AI (Gemini) · Maps · notify</text>
+  <!-- lines -->
+  <g color="var(--mut)">
+  <path class="ln" d="M220 75 C 320 75, 320 180, 388 180" marker-end="url(#ar)"/>
+  <text class="lnk" x="250" y="120">report</text>
+  <path class="ln" d="M388 210 C 320 210, 320 320, 222 330" marker-end="url(#ar)"/>
+  <text class="lnk" x="250" y="300">live update</text>
+  <path class="ln" d="M600 190 C 680 170, 690 130, 738 120" marker-end="url(#ar)"/>
+  <text class="lnk" x="612" y="150">webhook</text>
+  <path class="ln" d="M738 150 C 690 200, 680 230, 602 225" marker-end="url(#ar)"/>
+  <text class="lnk" x="612" y="235">result</text>
+  <path class="ln" d="M845 190 L 845 298" marker-end="url(#ar)"/>
+  <text class="lnk" x="852" y="250">call APIs</text>
+  </g>
+</svg>
+<div class="legend">
+  <span><i class="dot" style="background:var(--flutter)"></i>Flutter (face)</span>
+  <span><i class="dot" style="background:var(--server)"></i>Serverpod (memory + live)</span>
+  <span><i class="dot" style="background:var(--n8n)"></i>n8n (brain)</span>
+  <span><i class="dot" style="background:var(--warn)"></i>external services</span>
+</div>
+<p class="mut" style="font-size:13.5px">Read it like a loop: <b>app → Serverpod → n8n → Serverpod → app.</b> The citizen never waits — Serverpod shows "received" instantly, and the brain's result streams back live a moment later.</p>
+
+<h2>Tech stack</h2>
+<div class="pill-row">
+<span class="chip c-f">Flutter (App Studio)</span>
+<span class="chip c-s">Serverpod 2.x · Dart</span>
+<span class="chip c-s">Postgres (built into Serverpod)</span>
+<span class="chip c-s">Serverpod Cloud (deploy)</span>
+<span class="chip c-n">n8n (self-hosted / cloud)</span>
+<span class="chip c-w">Gemini API (free) — AI classify</span>
+<span class="chip c-w">Google Maps / OpenStreetMap — location + hotspot map</span>
+<span class="chip c-w">Email / Telegram — notify citizen &amp; teams</span>
+</div>
+<p class="mut" style="font-size:13.5px">All free tiers. Use <b>synthetic data only</b> (made-up complaints) — the rules forbid real personal data.</p>
+
+<h2>Who does what (4 people — merge if 3)</h2>
+<div class="role n"><b>Dev A — n8n (the brain)</b> <span class="chip c-n">core logic · 30% of the score</span>
+<ul>
+<li>Webhook trigger (from Serverpod) → AI classify the issue (pothole/garbage/streetlight) with Gemini.</li>
+<li>De-dup: if a similar complaint is nearby &amp; recent, merge instead of creating a new one.</li>
+<li>Route to the right team; start an escalation timer; escalate if no response.</li>
+<li><b>Human approval</b> step for anything risky; <b>error handling</b> so a failed step recovers (retry → fallback → log), never crashes.</li>
+<li>Deliverable: the exported <code>workflow.json</code> (no credentials).</li>
+</ul></div>
+<div class="role s"><b>Dev B — Serverpod backend (Dart)</b> <span class="chip c-s">memory + live</span>
+<ul>
+<li>Data models: <code>Complaint</code>, <code>Team</code>, <code>StatusUpdate</code> → Postgres.</li>
+<li>Endpoints: <code>submitComplaint()</code>, <code>listComplaints()</code>; a <b>streaming endpoint</b> that pushes live updates to all apps.</li>
+<li>The bridge: on new complaint, call the n8n webhook; receive n8n's result and update the record.</li>
+<li>Deploy to Serverpod Cloud so phones + n8n can reach it.</li>
+</ul></div>
+<div class="role f"><b>Dev C — Flutter (the face)</b> <span class="chip c-f">demo screens</span>
+<ul>
+<li>Citizen app: report form (photo + location + description) → "received" → <b>live status</b>.</li>
+<li>Staff dashboard: live list of complaints that updates in real time + a simple <b>hotspot map</b>.</li>
+<li>Connect to Serverpod's generated client + the streaming endpoint.</li>
+</ul></div>
+<div class="role i"><b>Dev D — Integration, demo &amp; GitHub</b> <span class="chip" style="background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)">glue + win</span>
+<ul>
+<li>Own the repo, branches and merges (below); keep everyone unblocked.</li>
+<li>End-to-end test; make the synthetic demo data; build the 3-minute demo + slides.</li>
+<li>Write the README + the architecture one-pager for judges.</li>
+</ul></div>
+
+<h2>24-hour sprint plan</h2>
+<div class="panel" style="padding:0;overflow-x:auto">
+<table>
+<thead><tr><th>Hour</th><th>Everyone / goal</th><th>A · n8n</th><th>B · Serverpod</th><th>C · Flutter</th></tr></thead>
+<tbody>
+<tr><td class="h">0–2</td><td>Setup &amp; agree the data shape (1 complaint = id, type, text, lat/lng, status, team).</td><td>n8n up; dummy webhook returns a fake verdict.</td><td>Serverpod project; create <code>Complaint</code> model + migrate.</td><td>Flutter skeleton; report form UI.</td></tr>
+<tr><td class="h">2–6</td><td>Build each track against the agreed shape (mock the others).</td><td>AI classify + route working on sample text.</td><td><code>submitComplaint()</code> + list + streaming endpoint.</td><td>Form → submit; staff list screen.</td></tr>
+<tr><td class="h">6–10</td><td><b>Integration round 1:</b> real end-to-end for the happy path.</td><td>Serverpod → n8n → Serverpod round-trip real.</td><td>Webhook bridge + write back result.</td><td>Live status + live dashboard via streaming.</td></tr>
+<tr><td class="h">10–14</td><td>De-dup, escalation timer, human-approval branch.</td><td>De-dup nearby + escalate on timeout.</td><td>Deploy to Serverpod Cloud; stabilise.</td><td>Hotspot map; polish UI.</td></tr>
+<tr><td class="h">14–18</td><td><b>Error handling everywhere</b> (biggest scoring area) + stretch (Telugu/Hindi).</td><td>Retry → fallback → log on every failure.</td><td>Edge cases, reconnect logic.</td><td>Loading/empty/error states.</td></tr>
+<tr><td class="h">18–21</td><td colspan="4" class="mut"><b>Freeze features.</b> All hands: full end-to-end test on real devices — run the demo flow 5× until it's flawless. Fix only blockers.</td></tr>
+<tr><td class="h">21–23</td><td>Demo data + rehearse the 3-minute demo + slides.</td><td colspan="3" class="mut">Record a backup video in case live wifi fails. Export <code>workflow.json</code> (no creds).</td></tr>
+<tr><td class="h">23–24</td><td>Submit: GitHub repo + workflow JSON + demo. Buffer.</td><td colspan="3" class="mut">Final README, push everything, submit. Breathe.</td></tr>
+</tbody>
+</table>
+</div>
+<p class="mut" style="font-size:13.5px"><b>Rule of thumb:</b> have a <i>working end-to-end happy path by hour 10</i>. Everything after that is making it robust and impressive. A rough thing that works beats a fancy thing that doesn't.</p>
+
+<h2>GitHub setup (simple, no over-engineering)</h2>
+<div class="grid g2">
+<div class="panel">
+<h3>One repo, clear folders</h3>
+<pre>yugmora-civicfix/
+├─ flutter/        # the app  (Dev C)
+├─ serverpod/      # Dart backend (Dev B)
+├─ n8n/            # workflow.json, no creds (Dev A)
+├─ docs/           # this plan, README, slides (Dev D)
+└─ README.md</pre>
+<p class="mut" style="font-size:13px;margin:0">Folders by part = people rarely touch the same files = fewer merge conflicts.</p>
+</div>
+<div class="panel">
+<h3>Branches &amp; merging</h3>
+<ul>
+<li><code>main</code> = always-working. Protect it (no direct pushes).</li>
+<li>Each person works on their own branch: <code>feat/n8n</code>, <code>feat/serverpod</code>, <code>feat/flutter</code>, <code>feat/docs</code>.</li>
+<li>Open a <b>Pull Request</b> into <code>main</code>; Dev D (integrator) merges.</li>
+<li><b>Merge small and often</b> (every 2–3 hours) — don't save a giant merge for hour 23.</li>
+</ul>
+</div>
+</div>
+<div class="panel">
+<h3>Setup commands (Dev D runs once)</h3>
+<pre># create the repo on github.com (private is fine), then:
+git clone https://github.com/&lt;team&gt;/yugmora-civicfix.git
+cd yugmora-civicfix
+mkdir flutter serverpod n8n docs
+printf "node_modules/\n.env\n*.log\nbuild/\n.dart_tool/\ncredentials*\n" &gt; .gitignore
+git add . &amp;&amp; git commit -m "scaffold" &amp;&amp; git push
+
+# each person then:
+git checkout -b feat/&lt;your-part&gt;      # e.g. feat/flutter
+# ...work, commit...
+git push -u origin feat/&lt;your-part&gt;   # open a PR into main</pre>
+<p class="mut" style="font-size:13px;margin:0"><b>Do not commit secrets.</b> API keys live in a local <code>.env</code> (git-ignored). The submitted <code>workflow.json</code> must have <b>no credentials</b> — the rules require it.</p>
+</div>
+<p class="mut" style="font-size:13.5px">You don't need the heavy "Environments / protected deploy keys" setup for a 24-hour hackathon — just <code>main</code> + feature branches + frequent small merges. Keep it light.</p>
+
+<h2>The 3-minute demo script (this is 25% of the score)</h2>
+<div class="panel">
+<ol>
+<li><b>0:00 — Hook (15s):</b> "Citizens report problems, but they reach the wrong desk and die. CivicFix fixes that automatically." Two screens ready: citizen phone + staff dashboard.</li>
+<li><b>0:15 — Report (30s):</b> On the citizen phone, submit a pothole with a photo + location. It shows "Received" instantly.</li>
+<li><b>0:45 — The brain (45s):</b> Point to the staff dashboard — the complaint <b>appears live</b>, already tagged "Road", already routed to the Roads team. Say "that classification + routing was n8n, automatically."</li>
+<li><b>1:30 — De-dup + escalate (45s):</b> Submit a second pothole nearby → it <b>merges</b>, doesn't duplicate. Then show an un-actioned complaint <b>auto-escalating</b> after the timer.</li>
+<li><b>2:15 — Robustness (30s):</b> Show one external step failing and the workflow <b>recovering</b> (retry/fallback) — "it never crashes." Mention the human-approval step.</li>
+<li><b>2:45 — Close (15s):</b> "Flutter + Serverpod live + an n8n brain — a real system a city could run next week." Show the hotspot map.</li>
+</ol>
+<p class="mut" style="font-size:13px;margin:0">Lead with the live demo, not slides. Have a <b>recorded backup video</b> in case the venue wifi dies.</p>
+</div>
+
+<h2>What makes us un-copyable</h2>
+<div class="win">
+<ul>
+<li><b>Three tools as one system.</b> Most teams show one. We show Flutter + Serverpod live + n8n — it looks like a real product, not a demo.</li>
+<li><b>Real error handling &amp; escalation.</b> The 30% category. We do retry → fallback → log and timed escalation — things we've shipped in production, not read about.</li>
+<li><b>A demo that visibly works across two screens, live.</b> That's the moment judges remember.</li>
+</ul>
+</div>
+
+<p class="foot">
+<b>One thing to confirm with the organizers:</b> whether this track requires <b>Serverpod</b>, <b>n8n</b>, or <b>both</b> (your prep said Serverpod; the PS rules say n8n must run the core logic). This plan uses <b>both</b>, so it's safe either way — but confirm so no one is surprised. If only n8n is required, drop Serverpod and let Flutter call n8n directly; if only Serverpod, move the logic into Dart endpoints. <span class="k">CivicFix build plan · Yugmora 2026 · prepared for the team.</span>
+</p>
+
+</div>
+</body>
+</html>
