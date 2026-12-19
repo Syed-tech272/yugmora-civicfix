@@ -270,44 +270,52 @@ class _OverviewScreenState extends State<OverviewScreen> {
   }
 
   Widget _attnCard(IconData icon, Color color, String title, String body, String cta, VoidCallback? onTap) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: color, size: 18),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+              Row(
+                children: [
+                  Icon(icon, color: color, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.low),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(body, style: const TextStyle(color: AppColors.low, fontSize: 12.5, height: 1.3)),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton(
+                  onPressed: onTap ?? () {},
+                  style: FilledButton.styleFrom(
+                    backgroundColor: color,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                  ),
+                  child: Text(cta),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(body, style: const TextStyle(color: AppColors.low, fontSize: 12.5, height: 1.3)),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton(
-              onPressed: onTap ?? () {},
-              style: FilledButton.styleFrom(
-                backgroundColor: color,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-              ),
-              child: Text(cta),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -337,13 +345,16 @@ class _OverviewScreenState extends State<OverviewScreen> {
 
   // --- high-priority list ---
   Widget _priorityCard() {
-    final items = _all.where((c) => c.priority == 'high' || c.status != 'resolved').take(5).toList();
+    // Sorted by time-to-SLA: most overdue first, then soonest due — so the
+    // "overdue 35m / due in 20m / due in 40m" column reads top-to-bottom in order.
+    final items = _all.where((c) => c.status != 'resolved').toList()
+      ..sort((a, b) => a.dueInMinutes.compareTo(b.dueInMinutes));
     return _Panel(
       title: 'High-priority issues',
       trailing: _linkBtn('View all', widget.onOpenDepartments),
       child: Column(
         children: [
-          for (final c in items) _priorityRow(c),
+          for (final c in items.take(6)) _priorityRow(c),
         ],
       ),
     );
@@ -507,49 +518,100 @@ class _OverviewScreenState extends State<OverviewScreen> {
   }
 
   // --- recent reports table ---
+  // Flex columns so the table fills the whole panel width (no empty space on
+  // the right). Sorted newest-first so the AGE column reads in order.
+  static const List<int> _recentFlex = [32, 20, 20, 15, 14, 8];
+
   Widget _recentTable() {
+    final rows = _all.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return _Panel(
       title: 'Recent reports',
-      trailing: const Text('View all', style: TextStyle(color: AppColors.brandDark, fontWeight: FontWeight.w600, fontSize: 13)),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          columnSpacing: 28,
-          headingRowHeight: 40,
-          dataRowMinHeight: 44,
-          dataRowMaxHeight: 52,
-          headingTextStyle: const TextStyle(
-              color: AppColors.low, fontWeight: FontWeight.w700, fontSize: 12),
-          columns: const [
-            DataColumn(label: Text('ISSUE')),
-            DataColumn(label: Text('LOCATION')),
-            DataColumn(label: Text('CATEGORY')),
-            DataColumn(label: Text('STATUS')),
-            DataColumn(label: Text('PRIORITY')),
-            DataColumn(label: Text('AGE')),
-          ],
-          rows: [
-            for (final c in _all)
-              DataRow(cells: [
-                DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (c.recurring) ...[
-                    const Icon(Icons.autorenew_rounded, size: 14, color: AppColors.recurring),
-                    const SizedBox(width: 5),
-                  ],
-                  Text(c.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                ])),
-                DataCell(Text(c.area)),
-                DataCell(Row(children: [
-                  Icon(categoryIcon(c.category), size: 15, color: AppColors.low),
-                  const SizedBox(width: 6),
-                  Text(c.category),
-                ])),
-                DataCell(_statusPill(c.status)),
-                DataCell(_priorityPill(c.priority)),
-                DataCell(Text(_age(c.createdAt), style: const TextStyle(color: AppColors.low))),
-              ]),
-          ],
-        ),
+      trailing: _linkBtn('View all', widget.onOpenDepartments),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final narrow = c.maxWidth < 620;
+          final table = SizedBox(
+            width: narrow ? 620 : c.maxWidth,
+            child: Column(
+              children: [
+                _recentHeader(),
+                for (final x in rows.take(8)) _recentRow(x),
+              ],
+            ),
+          );
+          if (narrow) {
+            return SingleChildScrollView(scrollDirection: Axis.horizontal, child: table);
+          }
+          return table;
+        },
+      ),
+    );
+  }
+
+  Widget _recentHeader() {
+    const labels = ['ISSUE', 'LOCATION', 'CATEGORY', 'STATUS', 'PRIORITY', 'AGE'];
+    const style = TextStyle(color: AppColors.low, fontWeight: FontWeight.w700, fontSize: 12);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++)
+            Expanded(flex: _recentFlex[i], child: Text(labels[i], style: style)),
+        ],
+      ),
+    );
+  }
+
+  Widget _recentRow(Complaint c) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            flex: _recentFlex[0],
+            child: Row(children: [
+              if (c.recurring) ...[
+                const Icon(Icons.autorenew_rounded, size: 14, color: AppColors.recurring),
+                const SizedBox(width: 5),
+              ],
+              Expanded(
+                child: Text(c.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+              ),
+            ]),
+          ),
+          Expanded(
+            flex: _recentFlex[1],
+            child: Text(c.area,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+          ),
+          Expanded(
+            flex: _recentFlex[2],
+            child: Row(children: [
+              Icon(categoryIcon(c.category), size: 15, color: AppColors.low),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(c.category,
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+              ),
+            ]),
+          ),
+          Expanded(
+            flex: _recentFlex[3],
+            child: Align(alignment: Alignment.centerLeft, child: _statusPill(c.status)),
+          ),
+          Expanded(flex: _recentFlex[4], child: _priorityPill(c.priority)),
+          Expanded(
+            flex: _recentFlex[5],
+            child: Text(_age(c.createdAt), style: const TextStyle(color: AppColors.low, fontSize: 13)),
+          ),
+        ],
       ),
     );
   }
