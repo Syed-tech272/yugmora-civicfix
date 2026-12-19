@@ -1,58 +1,75 @@
-// CivicFix — shared design system.
-// One source of truth for colour, type and component style so the citizen
-// form and the staff dashboard read as one product.
+// CivicFix — shared design system (sidebar "operations center" look).
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   // Brand
-  static const brand = Color(0xFF0E7A5F); // civic green — "fix / resolve"
-  static const brandDark = Color(0xFF0A5C47);
-  static const ink = Color(0xFF0B2027); // deep header bar
-  static const canvas = Color(0xFFF2F5F3); // app background (light)
+  static const brand = Color(0xFF2563EB); // primary blue
+  static const brandDark = Color(0xFF1D4ED8);
+  static const navy = Color(0xFF0B1F3A); // sidebar
+  static const navyHover = Color(0xFF13294C);
+  static const canvas = Color(0xFFF4F7FC); // content background
   static const surface = Color(0xFFFFFFFF);
-  static const line = Color(0xFFE3E9E5);
-  static const canvasDark = Color(0xFF0E1512);
-  static const surfaceDark = Color(0xFF17201C);
+  static const line = Color(0xFFE5EBF2);
+  static const canvasDark = Color(0xFF0C1522);
+  static const surfaceDark = Color(0xFF15202E);
 
-  // Status (semantic — NOT the brand accent)
-  static const received = Color(0xFF5B7183); // slate
-  static const routed = Color(0xFF2E7DF6); // blue
-  static const inProgress = Color(0xFFE6A700); // amber
-  static const escalated = Color(0xFFE23B3B); // red
-  static const resolved = Color(0xFF17A866); // green
+  // Status
+  static const open = Color(0xFF2563EB); // blue
+  static const inProgress = Color(0xFFF59E0B); // amber
+  static const resolved = Color(0xFF16A34A); // green
+  static const overdue = Color(0xFFDC2626); // red
+  static const unassigned = Color(0xFF7C3AED); // purple
+
+  // Priority
+  static const high = Color(0xFFDC2626);
+  static const medium = Color(0xFFF59E0B);
+  static const low = Color(0xFF64748B);
+
+  // Attention banner
+  static const attnBg = Color(0xFFFFF6E9);
+  static const attnLine = Color(0xFFFCE3BD);
+  static const attn = Color(0xFFEA8C00);
 }
 
-/// Status → colour.
 Color statusColor(String s) {
   switch (s) {
-    case 'received':
-      return AppColors.received;
-    case 'routed':
-      return AppColors.routed;
+    case 'open':
+      return AppColors.open;
     case 'in_progress':
       return AppColors.inProgress;
-    case 'escalated':
-      return AppColors.escalated;
     case 'resolved':
       return AppColors.resolved;
     default:
-      return AppColors.received;
+      return AppColors.low;
   }
 }
 
-/// Status → human label.
 String statusLabel(String s) {
   switch (s) {
     case 'in_progress':
       return 'In progress';
+    case 'open':
+      return 'Open';
+    case 'resolved':
+      return 'Resolved';
     default:
-      return s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
+      return s;
   }
 }
 
-/// Complaint type → icon.
+Color priorityColor(String p) {
+  switch (p) {
+    case 'high':
+      return AppColors.high;
+    case 'medium':
+      return AppColors.medium;
+    default:
+      return AppColors.low;
+  }
+}
+
 IconData typeIcon(String t) {
   switch (t) {
     case 'pothole':
@@ -66,17 +83,16 @@ IconData typeIcon(String t) {
   }
 }
 
-/// Team → icon (for the routing badge).
-IconData teamIcon(String team) {
-  switch (team) {
+IconData categoryIcon(String c) {
+  switch (c) {
     case 'Roads':
       return Icons.add_road_rounded;
     case 'Sanitation':
       return Icons.cleaning_services_rounded;
-    case 'Electricity':
+    case 'Infrastructure':
       return Icons.bolt_rounded;
     default:
-      return Icons.groups_2_outlined;
+      return Icons.apartment_rounded;
   }
 }
 
@@ -93,45 +109,25 @@ class AppTheme {
       primary: AppColors.brand,
       surface: isDark ? AppColors.surfaceDark : AppColors.surface,
     );
-
     final baseText = GoogleFonts.interTextTheme(
       isDark ? ThemeData.dark().textTheme : ThemeData.light().textTheme,
     );
     final display = GoogleFonts.plusJakartaSans;
-
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor:
-          isDark ? AppColors.canvasDark : AppColors.canvas,
+      scaffoldBackgroundColor: isDark ? AppColors.canvasDark : AppColors.canvas,
       textTheme: baseText.copyWith(
-        headlineSmall: display(
-          textStyle: baseText.headlineSmall,
-          fontWeight: FontWeight.w800,
-          height: 1.15,
-        ),
-        titleLarge: display(
-          textStyle: baseText.titleLarge,
-          fontWeight: FontWeight.w700,
-        ),
-        titleMedium: display(
-          textStyle: baseText.titleMedium,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.ink,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: false,
+        headlineMedium: display(textStyle: baseText.headlineMedium, fontWeight: FontWeight.w800),
+        headlineSmall: display(textStyle: baseText.headlineSmall, fontWeight: FontWeight.w800, height: 1.15),
+        titleLarge: display(textStyle: baseText.titleLarge, fontWeight: FontWeight.w700),
+        titleMedium: display(textStyle: baseText.titleMedium, fontWeight: FontWeight.w700),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.brand,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
       dividerColor: isDark ? Colors.white12 : AppColors.line,
