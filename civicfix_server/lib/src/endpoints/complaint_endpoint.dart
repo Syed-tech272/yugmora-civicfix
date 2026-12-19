@@ -160,8 +160,9 @@ class ComplaintEndpoint extends Endpoint {
         .replaceAll(RegExp(r'[<>]'), '')
         .trim();
     if (desc.isEmpty) throw Exception('Please describe the problem.');
-    if (desc.length > 1000)
-      throw Exception('Description is too long (max 1000 characters).');
+    if (desc.length > 2000) {
+      throw Exception('Description is too long (max 2000 characters).');
+    }
     if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
       throw Exception('Location is out of range.');
     }
