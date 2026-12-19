@@ -27,7 +27,9 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "{\"contents\": [{\"parts\": [{\"text\": \"You are a civic complaint classifier. Read the complaint and reply with ONLY one word from this list: pothole, drainage, garbage, streetlight, other. Use 'drainage' for sewage, open drains, waterlogging or flooding. Complaint: {{ $json.body.description }}\"}]}]}",
-        "options": {}
+        "options": {
+          "timeout": 8000
+        }
       },
       "id": "84549d30-45d6-4d3e-818b-7fa346c32a72",
       "name": "Gemini Classify",
