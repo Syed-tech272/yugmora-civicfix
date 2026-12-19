@@ -90,8 +90,13 @@ class ComplaintEndpoint extends Endpoint {
           'Too many reports in a short time. Please wait a minute and try again.');
     }
 
-    // Security layer 2: input validation.
-    final desc = description.replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), '').trim();
+    // Security layer 2: input validation + sanitisation.
+    // Strip control chars and angle brackets (defuses HTML/script injection
+    // before the text is ever shown in a dashboard).
+    final desc = description
+        .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), '')
+        .replaceAll(RegExp(r'[<>]'), '')
+        .trim();
     if (desc.isEmpty) throw Exception('Please describe the problem.');
     if (desc.length > 1000) throw Exception('Description is too long (max 1000 characters).');
     if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
@@ -196,16 +201,23 @@ class ComplaintEndpoint extends Endpoint {
     String team,
     String area,
   ) async {
+    if (id <= 0) throw Exception('Invalid complaint id.');
     final complaint = await Complaint.db.findById(session, id);
     if (complaint == null) {
       throw Exception('Complaint with ID $id not found');
     }
-    final dept = _deptFor[type] ?? complaint.department;
-    final score = _risk(type, complaint.affectedPeople ?? 150, complaint.reportsCount, false);
+    // Validate/clamp the routing inputs — never store arbitrary strings.
+    final cleanType = _deptFor.containsKey(type) ? type : (complaint.type);
+    final cleanTeam = (_teamFor[cleanType] ?? team).trim();
+    final areaStripped = area.replaceAll(RegExp(r'[\x00-\x1F<>]'), '').trim();
+    final cleanArea =
+        areaStripped.length > 120 ? areaStripped.substring(0, 120) : areaStripped;
+    final dept = _deptFor[cleanType] ?? complaint.department;
+    final score = _risk(cleanType, complaint.affectedPeople ?? 150, complaint.reportsCount, false);
     final updated = complaint.copyWith(
-      type: type,
-      team: team,
-      area: area,
+      type: cleanType,
+      team: cleanTeam,
+      area: cleanArea,
       department: dept,
       riskScore: score,
       priority: _band(score),
