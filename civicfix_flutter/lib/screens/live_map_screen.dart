@@ -19,8 +19,6 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
   @override
   Widget build(BuildContext context) {
     final all = demoComplaints();
-    int cnt(String s) => all.where((c) => c.status == s).length;
-    final unassigned = all.where((c) => !c.assigned && c.status != 'resolved').length;
 
     return Container(
       color: AppColors.canvas,
@@ -81,13 +79,12 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                         else
                           MarkerLayer(
                             markers: all.map((c) {
-                              final col =
-                                  c.assigned ? statusColor(c.status) : AppColors.unassigned;
                               return Marker(
                                 point: LatLng(c.lat, c.lng),
-                                width: 34,
-                                height: 34,
-                                child: Icon(Icons.location_on, color: col, size: 34),
+                                width: 150,
+                                height: 46,
+                                alignment: Alignment.topCenter,
+                                child: _pinChip(c),
                               );
                             }).toList(),
                           ),
@@ -116,10 +113,8 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                               spacing: 14,
                               runSpacing: 6,
                               children: [
-                                _legend(AppColors.open, '${cnt('open')} Open'),
-                                _legend(AppColors.inProgress, '${cnt('in_progress')} In progress'),
-                                _legend(AppColors.unassigned, '$unassigned Unassigned'),
-                                _legend(AppColors.resolved, '${cnt('resolved')} Resolved'),
+                                for (final d in departments) _legend(departmentColor(d), d),
+                                _legend(AppColors.low, 'Resolved'),
                               ],
                             ),
                     ),
@@ -136,6 +131,69 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  // A labeled map pin: a department-coloured chip (icon + short issue name)
+  // over a small pointer, so anyone can read "Drainage", "Pothole", etc. at a glance.
+  Widget _pinChip(Complaint c) {
+    final col = departmentColor(c.department);
+    final resolved = c.status == 'resolved';
+    final chipColor = resolved ? AppColors.low : col;
+    final label = typeLabel(c.type);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: chipColor,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white, width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.25),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(typeIcon(c.type), size: 14, color: Colors.white),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11.5),
+                ),
+              ),
+              if (c.reportsCount > 1) ...[
+                const SizedBox(width: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.28),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text('×${c.reportsCount}',
+                      style: const TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.w800, fontSize: 10)),
+                ),
+              ],
+            ],
+          ),
+        ),
+        // pointer
+        Container(
+          width: 2.5,
+          height: 10,
+          color: chipColor,
+        ),
+      ],
     );
   }
 

@@ -80,8 +80,56 @@ IconData typeIcon(String t) {
       return Icons.lightbulb_outline_rounded;
     case 'drainage':
       return Icons.water_drop_outlined;
+    case 'water_leak':
+      return Icons.water_damage_rounded;
+    case 'manhole':
+      return Icons.dangerous_rounded;
+    case 'fallen_tree':
+      return Icons.park_rounded;
+    case 'dead_animal':
+      return Icons.pets_rounded;
+    case 'debris':
+      return Icons.construction_rounded;
+    case 'mosquito':
+      return Icons.bug_report_rounded;
+    case 'signal':
+      return Icons.traffic_rounded;
+    case 'sign':
+      return Icons.signpost_rounded;
     default:
       return Icons.report_gmailerrorred_outlined;
+  }
+}
+
+/// Short human label for an issue type (used on map pins and chips).
+String typeLabel(String t) {
+  switch (t) {
+    case 'pothole':
+      return 'Pothole';
+    case 'drainage':
+      return 'Drainage';
+    case 'garbage':
+      return 'Garbage';
+    case 'streetlight':
+      return 'Streetlight';
+    case 'water_leak':
+      return 'Water leak';
+    case 'manhole':
+      return 'Open manhole';
+    case 'fallen_tree':
+      return 'Fallen tree';
+    case 'dead_animal':
+      return 'Dead animal';
+    case 'debris':
+      return 'Debris';
+    case 'mosquito':
+      return 'Stagnant water';
+    case 'signal':
+      return 'Traffic signal';
+    case 'sign':
+      return 'Damaged sign';
+    default:
+      return 'Other';
   }
 }
 
