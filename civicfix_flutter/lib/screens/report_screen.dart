@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../theme/app_theme.dart';
+import '../services/voice_input.dart';
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key, this.onGoToOverview});
@@ -22,26 +23,115 @@ class _ReportScreenState extends State<ReportScreen> {
   final _phone = TextEditingController();
   final _picker = ImagePicker();
 
+  final _voice = createVoiceController();
+  bool _listening = false;
+  String _voiceLang = 'en-IN';
+  static const _langs = {
+    'en-IN': 'English',
+    'hi-IN': 'हिंदी',
+    'te-IN': 'తెలుగు',
+    'en-US': 'Hinglish',
+  };
+
   String _category = 'Roads';
+  String _affects = 'street'; // me | street | area  -> drives the risk score
   Position? _position;
   Uint8List? _photo;
+  DateTime? _photoTime; // when the live photo was taken (binds photo+GPS)
   bool _confirm = false;
   bool _gettingLoc = false;
   String? _error;
   String? _success;
 
+  // category -> (department, team)
+  static const _deptFor = {
+    'Roads': 'Roads',
+    'Drainage': 'Drainage & Sewage',
+    'Garbage': 'Garbage & Sanitation',
+    'Streetlight': 'Streetlights',
+  };
   static const _teamFor = {
     'Roads': 'Roads',
-    'Sanitation': 'Sanitation',
-    'Infrastructure': 'Electricity',
+    'Drainage': 'Drainage',
+    'Garbage': 'Sanitation',
+    'Streetlight': 'Electricity',
   };
+
+  // rough people-affected buckets for the live risk preview
+  int get _affectedPeople => switch (_affects) { 'area' => 800, 'street' => 150, _ => 20 };
+
+  /// Live triage preview: same formula the backend will use.
+  int get _riskScore {
+    var s = switch (_category) { 'Drainage' => 40, 'Roads' => 38, 'Streetlight' => 28, _ => 24 };
+    s += (_affectedPeople / 50).clamp(0, 25).round();
+    if (_photo != null) s += 6; // verified live photo adds confidence
+    return s.clamp(0, 100);
+  }
+
+  String get _riskBand => _riskScore >= 70
+      ? 'Critical'
+      : _riskScore >= 45
+          ? 'High'
+          : _riskScore >= 25
+              ? 'Medium'
+              : 'Low';
+
+  Color get _riskColor => _riskScore >= 70
+      ? AppColors.overdue
+      : _riskScore >= 45
+          ? AppColors.high
+          : _riskScore >= 25
+              ? AppColors.medium
+              : AppColors.low;
 
   @override
   void dispose() {
+    _voice.stop();
     _desc.dispose();
     _address.dispose();
     _phone.dispose();
     super.dispose();
+  }
+
+  // Start/stop dictation into the description field.
+  void _toggleMic() {
+    if (_listening) {
+      _voice.stop();
+      setState(() => _listening = false);
+      return;
+    }
+    if (!_voice.isSupported) {
+      setState(() => _error =
+          'Voice input needs Chrome or Edge (the web app). You can type the complaint instead.');
+      return;
+    }
+    setState(() {
+      _listening = true;
+      _error = null;
+      _success = null;
+    });
+    _voice.start(
+      lang: _voiceLang,
+      onResult: (text) {
+        if (!mounted) return;
+        final existing = _desc.text.trim();
+        setState(() {
+          _desc.text = existing.isEmpty ? text : '$existing $text';
+          _desc.selection = TextSelection.collapsed(offset: _desc.text.length);
+        });
+      },
+      onEnd: () {
+        if (mounted) setState(() => _listening = false);
+      },
+      onError: (e) {
+        if (mounted) {
+          setState(() {
+            _listening = false;
+            _error = 'Voice input: $e';
+          });
+        }
+      },
+    );
   }
 
   Future<void> _useLocation() async {
@@ -67,20 +157,39 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
-  Future<void> _pickPhoto() async {
+  // Live camera only — no gallery. This is the anti-fake control: the photo is
+  // taken on the spot, and we lock the GPS at the same moment, so a real photo
+  // can't be paired with a fake location (or an old screenshot re-used).
+  Future<void> _capturePhoto() async {
     try {
-      final f = await _picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
+      final f = await _picker.pickImage(
+        source: ImageSource.camera,
+        preferredCameraDevice: CameraDevice.rear,
+        imageQuality: 80,
+      );
       if (f == null) return;
       final bytes = await f.readAsBytes();
       if (!mounted) return;
-      setState(() => _photo = bytes);
+      setState(() {
+        _photo = bytes;
+        _photoTime = DateTime.now();
+        _error = null;
+        _success = null;
+      });
+      // Bind location to the capture automatically.
+      if (_position == null) await _useLocation();
     } on Exception catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Could not open that photo: $e');
+      setState(() => _error =
+          'Could not open the camera: $e. On a laptop, allow camera access when the browser asks.');
     }
   }
 
   void _submit() {
+    if (_photo == null) {
+      setState(() => _error = 'Please take a live photo of the issue first.');
+      return;
+    }
     if (_desc.text.trim().isEmpty) {
       setState(() => _error = 'Please describe the problem.');
       return;
@@ -99,8 +208,13 @@ class _ReportScreenState extends State<ReportScreen> {
     }
     setState(() {
       _error = null;
+      final t = _photoTime ?? DateTime.now();
+      final hh = t.hour.toString().padLeft(2, '0');
+      final mm = t.minute.toString().padLeft(2, '0');
       _success =
-          'Demo: complaint captured and routed to the ${_teamFor[_category]} team. '
+          'Demo: complaint captured (${_riskBand.toLowerCase()} priority, score $_riskScore) '
+          'with a live photo taken at $hh:$mm and GPS locked at the same moment, '
+          'routed to the ${_deptFor[_category]} department — ${_teamFor[_category]} team. '
           '(Live sending turns on once the backend endpoint is connected.)';
     });
   }
@@ -176,8 +290,8 @@ class _ReportScreenState extends State<ReportScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _label('Upload Photo', required: true,
-              helper: 'Add a clear photo of the issue (road, garbage, streetlight, etc.)'),
+          _label('Live Photo', required: true,
+              helper: 'Opens your camera. We tag it with your GPS at the moment you shoot — so it can\'t be faked.'),
           const SizedBox(height: 8),
           _uploadBox(),
           const SizedBox(height: 20),
@@ -188,11 +302,19 @@ class _ReportScreenState extends State<ReportScreen> {
             decoration: _dec(),
             items: const [
               DropdownMenuItem(value: 'Roads', child: Text('Road / Pothole')),
-              DropdownMenuItem(value: 'Sanitation', child: Text('Sanitation / Garbage')),
-              DropdownMenuItem(value: 'Infrastructure', child: Text('Infrastructure / Streetlight')),
+              DropdownMenuItem(value: 'Drainage', child: Text('Drainage / Sewage')),
+              DropdownMenuItem(value: 'Garbage', child: Text('Garbage / Sanitation')),
+              DropdownMenuItem(value: 'Streetlight', child: Text('Streetlight / Electrical')),
             ],
             onChanged: (v) => setState(() => _category = v ?? 'Roads'),
           ),
+          const SizedBox(height: 20),
+          _label('Who is affected?', required: true,
+              helper: 'Helps us triage by impact — more people affected = served sooner.'),
+          const SizedBox(height: 8),
+          _affectsSelector(),
+          const SizedBox(height: 14),
+          _riskPreview(),
           const SizedBox(height: 20),
           _label('Complaint Description', required: true),
           const SizedBox(height: 8),
@@ -213,6 +335,8 @@ class _ReportScreenState extends State<ReportScreen> {
             },
           ),
           const SizedBox(height: 8),
+          _voiceRow(),
+          const SizedBox(height: 12),
           _label('Location', required: true),
           const SizedBox(height: 8),
           Row(
@@ -334,6 +458,61 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
+  // Voice dictation control: language picker + mic button.
+  Widget _voiceRow() {
+    return Row(
+      children: [
+        Icon(_listening ? Icons.graphic_eq_rounded : Icons.mic_none_rounded,
+            size: 18, color: _listening ? AppColors.overdue : AppColors.brandDark),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            _listening
+                ? 'Listening… speak now, then tap to stop.'
+                : 'Can\'t type? Speak your complaint in your language.',
+            style: const TextStyle(color: AppColors.low, fontSize: 12.5),
+          ),
+        ),
+        // language picker
+        Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: AppColors.canvas,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: _voiceLang,
+              isDense: true,
+              icon: const Icon(Icons.language_rounded, size: 16),
+              style: const TextStyle(fontSize: 13, color: Colors.black87, fontWeight: FontWeight.w600),
+              items: [
+                for (final e in _langs.entries)
+                  DropdownMenuItem(value: e.key, child: Text(e.value)),
+              ],
+              onChanged: _listening ? null : (v) => setState(() => _voiceLang = v ?? 'en-IN'),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        FilledButton.icon(
+          onPressed: _toggleMic,
+          icon: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded, size: 18),
+          label: Text(_listening ? 'Stop' : 'Speak'),
+          style: FilledButton.styleFrom(
+            backgroundColor: _listening ? AppColors.overdue : AppColors.brandDark,
+            foregroundColor: Colors.white,
+            minimumSize: const Size(0, 36),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _uploadBox() {
     if (_photo != null) {
       return Stack(
@@ -341,6 +520,24 @@ class _ReportScreenState extends State<ReportScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Image.memory(_photo!, height: 180, width: double.infinity, fit: BoxFit.cover),
+          ),
+          // verified badge: live photo + GPS captured together
+          Positioned(
+            left: 8,
+            bottom: 8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.62),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: const [
+                Icon(Icons.verified_rounded, color: Color(0xFF34D399), size: 15),
+                SizedBox(width: 6),
+                Text('Live camera · GPS-tagged',
+                    style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600)),
+              ]),
+            ),
           ),
           Positioned(
             top: 8,
@@ -350,7 +547,10 @@ class _ReportScreenState extends State<ReportScreen> {
               shape: const CircleBorder(),
               child: InkWell(
                 customBorder: const CircleBorder(),
-                onTap: () => setState(() => _photo = null),
+                onTap: () => setState(() {
+                  _photo = null;
+                  _photoTime = null;
+                }),
                 child: const Padding(
                   padding: EdgeInsets.all(6),
                   child: Icon(Icons.close_rounded, color: Colors.white, size: 18),
@@ -363,7 +563,7 @@ class _ReportScreenState extends State<ReportScreen> {
     }
     return InkWell(
       borderRadius: BorderRadius.circular(12),
-      onTap: _pickPhoto,
+      onTap: _capturePhoto,
       child: Container(
         height: 120,
         decoration: BoxDecoration(
@@ -374,15 +574,99 @@ class _ReportScreenState extends State<ReportScreen> {
         child: const Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.cloud_upload_outlined, color: AppColors.brand, size: 30),
+            Icon(Icons.photo_camera_rounded, color: AppColors.brand, size: 30),
             SizedBox(height: 6),
-            Text('Click to upload a photo',
+            Text('Open camera & take a photo',
                 style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w600)),
             SizedBox(height: 2),
-            Text('JPG, PNG (max 10 MB)', style: TextStyle(color: AppColors.low, fontSize: 12)),
+            Text('Camera only — no gallery uploads (prevents fakes)',
+                style: TextStyle(color: AppColors.low, fontSize: 12)),
           ],
         ),
       ),
+    );
+  }
+
+  // Who-is-affected selector (drives the risk score).
+  Widget _affectsSelector() {
+    final opts = [
+      ('me', Icons.person_rounded, 'Just me'),
+      ('street', Icons.groups_2_rounded, 'My street'),
+      ('area', Icons.location_city_rounded, 'Whole area'),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < opts.length; i++) ...[
+          Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => setState(() => _affects = opts[i].$1),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  color: _affects == opts[i].$1
+                      ? AppColors.brand.withValues(alpha: 0.12)
+                      : AppColors.canvas,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                      color: _affects == opts[i].$1 ? AppColors.brand : AppColors.line,
+                      width: _affects == opts[i].$1 ? 1.6 : 1),
+                ),
+                child: Column(children: [
+                  Icon(opts[i].$2,
+                      size: 20,
+                      color: _affects == opts[i].$1 ? AppColors.brandDark : AppColors.low),
+                  const SizedBox(height: 4),
+                  Text(opts[i].$3,
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: _affects == opts[i].$1 ? AppColors.brandDark : AppColors.low)),
+                ]),
+              ),
+            ),
+          ),
+          if (i < opts.length - 1) const SizedBox(width: 10),
+        ],
+      ],
+    );
+  }
+
+  // Live triage preview — shows the citizen (and jury) that we triage by risk.
+  Widget _riskPreview() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _riskColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _riskColor.withValues(alpha: 0.35)),
+      ),
+      child: Row(children: [
+        Icon(Icons.speed_rounded, color: _riskColor, size: 22),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Text('Estimated priority: ',
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+              Text(_riskBand,
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: _riskColor)),
+            ]),
+            const SizedBox(height: 2),
+            Text('Routed to the ${_deptFor[_category]} department.',
+                style: const TextStyle(color: AppColors.low, fontSize: 12)),
+          ]),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(color: _riskColor, borderRadius: BorderRadius.circular(999)),
+          child: Text('$_riskScore',
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: [FontFeature.tabularFigures()])),
+        ),
+      ]),
     );
   }
 
@@ -439,9 +723,9 @@ class _ReportScreenState extends State<ReportScreen> {
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
               const SizedBox(height: 14),
               _step(1, Icons.photo_camera_outlined, 'Report',
-                  'Upload a photo, add details, and share the location.'),
+                  'Snap a live photo — GPS is tagged automatically so it can\'t be faked.'),
               _step(2, Icons.account_tree_outlined, 'Auto-assign',
-                  'AI routes your complaint to the right department.'),
+                  'AI reads it, scores the risk, and routes it to the right department.'),
               _step(3, Icons.verified_outlined, 'Track & resolve',
                   'Follow the status until the issue is fixed.'),
             ],

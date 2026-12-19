@@ -6,6 +6,8 @@ import '../theme/app_theme.dart';
 import '../screens/report_screen.dart';
 import '../screens/overview_screen.dart';
 import '../screens/live_map_screen.dart';
+import '../screens/analytics_screen.dart';
+import '../screens/departments_screen.dart';
 
 enum Section { overview, report, map, complaints, departments, analytics, help }
 
@@ -68,6 +70,10 @@ class _AppShellState extends State<AppShell> {
         return ReportScreen(onGoToOverview: () => _select(Section.overview));
       case Section.map:
         return const LiveMapScreen();
+      case Section.analytics:
+        return const AnalyticsScreen();
+      case Section.departments:
+        return const DepartmentsScreen();
       default:
         return _ComingSoon(title: _title);
     }

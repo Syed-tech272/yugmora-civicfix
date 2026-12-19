@@ -78,8 +78,41 @@ IconData typeIcon(String t) {
       return Icons.delete_outline_rounded;
     case 'streetlight':
       return Icons.lightbulb_outline_rounded;
+    case 'drainage':
+      return Icons.water_drop_outlined;
     default:
       return Icons.report_gmailerrorred_outlined;
+  }
+}
+
+/// Icon + colour per city department (for Analytics / Departments views).
+IconData departmentIcon(String d) {
+  switch (d) {
+    case 'Roads':
+      return Icons.add_road_rounded;
+    case 'Drainage & Sewage':
+      return Icons.water_drop_rounded;
+    case 'Garbage & Sanitation':
+      return Icons.delete_sweep_rounded;
+    case 'Streetlights':
+      return Icons.lightbulb_rounded;
+    default:
+      return Icons.apartment_rounded;
+  }
+}
+
+Color departmentColor(String d) {
+  switch (d) {
+    case 'Roads':
+      return const Color(0xFFB45309); // deep amber
+    case 'Drainage & Sewage':
+      return const Color(0xFF2563EB); // blue
+    case 'Garbage & Sanitation':
+      return const Color(0xFF16A34A); // green
+    case 'Streetlights':
+      return const Color(0xFF7C3AED); // purple
+    default:
+      return AppColors.low;
   }
 }
 

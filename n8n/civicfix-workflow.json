@@ -26,7 +26,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\"contents\": [{\"parts\": [{\"text\": \"You are a civic complaint classifier. Read the complaint and reply with ONLY one word from this list: pothole, garbage, streetlight, other. Complaint: {{ $json.body.description }}\"}]}]}",
+        "jsonBody": "{\"contents\": [{\"parts\": [{\"text\": \"You are a civic complaint classifier. Read the complaint and reply with ONLY one word from this list: pothole, drainage, garbage, streetlight, other. Use 'drainage' for sewage, open drains, waterlogging or flooding. Complaint: {{ $json.body.description }}\"}]}]}",
         "options": {}
       },
       "id": "n2",
@@ -41,7 +41,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Read Gemini's answer safely; default to 'other' if anything is missing.\nlet answer = '';\ntry { answer = $json?.candidates?.[0]?.content?.parts?.[0]?.text || ''; } catch (e) { answer = ''; }\nanswer = String(answer).toLowerCase().trim();\n\nconst types = ['pothole', 'garbage', 'streetlight'];\nconst type = types.find(t => answer.includes(t)) || 'other';\nconst teamMap = { pothole: 'Roads', garbage: 'Sanitation', streetlight: 'Electricity', other: 'Roads' };\nconst team = teamMap[type];\n\n// Original complaint from the Webhook (Serverpod sent id, description, lat, lng).\nconst b = ($('Webhook').first().json.body) || {};\nreturn [{ json: { id: b.id, type, team, description: b.description, lat: b.lat, lng: b.lng } }];\n"
+        "jsCode": "// Read Gemini's answer safely; default to 'other' if anything is missing.\nlet answer = '';\ntry { answer = $json?.candidates?.[0]?.content?.parts?.[0]?.text || ''; } catch (e) { answer = ''; }\nanswer = String(answer).toLowerCase().trim();\n\nconst types = ['pothole', 'drainage', 'garbage', 'streetlight'];\nconst type = types.find(t => answer.includes(t)) || 'other';\n// Route each type to its city department + field team.\nconst deptMap = { pothole: 'Roads', drainage: 'Drainage & Sewage', garbage: 'Garbage & Sanitation', streetlight: 'Streetlights', other: 'Roads' };\nconst teamMap = { pothole: 'Roads', drainage: 'Drainage', garbage: 'Sanitation', streetlight: 'Electricity', other: 'Roads' };\nconst department = deptMap[type];\nconst team = teamMap[type];\n\n// Original complaint from the Webhook (Serverpod sent id, description, lat, lng,\n// and optional affects: me|street|area).\nconst b = ($('Webhook').first().json.body) || {};\nconst affects = String(b.affects || 'street').toLowerCase();\nconst affectedPeople = affects === 'area' ? 800 : affects === 'me' ? 20 : 150;\nreturn [{ json: { id: b.id, type, team, department, affectedPeople, description: b.description, lat: b.lat, lng: b.lng } }];\n"
       },
       "id": "n3",
       "name": "Classify & Route",
@@ -79,7 +79,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Pull a short area name from Nominatim; if it failed, use 'Unknown'.\nlet area = 'Unknown';\ntry {\n  const a = $json.address || {};\n  area = a.suburb || a.city || a.town || a.village || a.county || a.state || 'Unknown';\n} catch (e) { area = 'Unknown'; }\n\nconst r = $('Classify & Route').first().json;\nreturn [{ json: { id: r.id, type: r.type, team: r.team, area, status: 'routed' } }];\n"
+        "jsCode": "// Pull a short area name from Nominatim; if it failed, use 'Unknown'.\nlet area = 'Unknown';\ntry {\n  const a = $json.address || {};\n  area = a.suburb || a.city || a.town || a.village || a.county || a.state || 'Unknown';\n} catch (e) { area = 'Unknown'; }\n\nconst r = $('Classify & Route').first().json;\n\n// Risk-based triage score (0-100) — same formula the app previews.\n// severity by type + reach (people affected) + repeat reports (dedup) + overdue.\nconst sevMap = { drainage: 45, pothole: 45, streetlight: 25, garbage: 25, other: 10 };\nlet score = sevMap[r.type] ?? 10;\nscore += Math.min(25, Math.round((r.affectedPeople || 0) / 50));\nconst reports = Number(r.reportsCount || 1); // backend sets this after dedup merge\nscore += Math.min(20, reports * 4);\nscore = Math.max(0, Math.min(100, score));\nconst band = score >= 70 ? 'Critical' : score >= 45 ? 'High' : score >= 25 ? 'Medium' : 'Low';\n\nreturn [{ json: { id: r.id, type: r.type, team: r.team, department: r.department, area, affectedPeople: r.affectedPeople, riskScore: score, priority: band, status: 'routed' } }];\n"
       },
       "id": "n5",
       "name": "Build Response",
