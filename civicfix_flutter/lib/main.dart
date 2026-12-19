@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'client.dart';
 import 'screens/greetings_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/citizen_report_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,11 +29,21 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Serverpod Demo',
+      title: 'CivicFix',
       theme: _buildTheme(Brightness.light),
       darkTheme: _buildTheme(Brightness.dark),
       themeMode: ThemeMode.system,
-      home: const DashboardScreen(),
+      home: Builder(
+        builder: (context) => CitizenReportScreen(
+          onOpenDashboard: () {
+            Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (context) => const DashboardScreen(),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }
