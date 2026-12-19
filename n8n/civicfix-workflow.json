@@ -21,7 +21,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
@@ -42,7 +42,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Read Gemini's answer safely; default to 'other' if anything is missing.\nlet answer = '';\ntry { answer = $json?.candidates?.[0]?.content?.parts?.[0]?.text || ''; } catch (e) { answer = ''; }\nanswer = String(answer).toLowerCase().trim();\n\nconst types = ['pothole', 'drainage', 'garbage', 'streetlight'];\nconst type = types.find(t => answer.includes(t)) || 'other';\n// Route each type to its city department + field team.\nconst deptMap = { pothole: 'Roads', drainage: 'Drainage & Sewage', garbage: 'Garbage & Sanitation', streetlight: 'Streetlights', other: 'Roads' };\nconst teamMap = { pothole: 'Roads', drainage: 'Drainage', garbage: 'Sanitation', streetlight: 'Electricity', other: 'Roads' };\nconst department = deptMap[type];\nconst team = teamMap[type];\n\n// Original complaint from the Webhook (Serverpod sent id, description, lat, lng,\n// and optional affects: me|street|area).\nconst b = ($('Webhook').first().json.body) || {};\nconst affects = String(b.affects || 'street').toLowerCase();\nconst affectedPeople = affects === 'area' ? 800 : affects === 'me' ? 20 : 150;\nreturn [{ json: { id: b.id, type, team, department, affectedPeople, description: b.description, lat: b.lat, lng: b.lng } }];\n"
+        "jsCode": "// 1) Trust Gemini's one-word answer when the AI node succeeds.\nlet answer = '';\ntry { answer = $json?.candidates?.[0]?.content?.parts?.[0]?.text || ''; } catch (e) { answer = ''; }\nanswer = String(answer).toLowerCase().trim();\n\nconst b = ($('Webhook').first().json.body) || {};\nconst desc = String(b.description || '').toLowerCase();\n\nconst types = ['pothole', 'drainage', 'garbage', 'streetlight'];\nlet type = types.find(t => answer.includes(t)) || '';\n\n// 2) Safety net: if Gemini gave nothing usable, keyword-match the complaint text.\nif (!type) {\n  const kw = {\n    drainage: ['sewage', 'drain', 'waterlog', 'water log', 'flood', 'overflow', 'manhole'],\n    pothole: ['pothole', 'crater', 'road', 'speed breaker', 'asphalt', 'tar'],\n    garbage: ['garbage', 'trash', 'bin', 'waste', 'dump', 'litter', 'rubbish'],\n    streetlight: ['streetlight', 'street light', 'lamp', 'light pole', 'dark street'],\n  };\n  for (const t of types) {\n    if (kw[t].some(w => desc.includes(w))) { type = t; break; }\n  }\n}\nif (!type) type = 'other';\n\n// Route each type to its city department + field team.\nconst deptMap = { pothole: 'Roads', drainage: 'Drainage & Sewage', garbage: 'Garbage & Sanitation', streetlight: 'Streetlights', other: 'Roads' };\nconst teamMap = { pothole: 'Roads', drainage: 'Drainage', garbage: 'Sanitation', streetlight: 'Electricity', other: 'Roads' };\nconst department = deptMap[type];\nconst team = teamMap[type];\n\nconst affects = String(b.affects || 'street').toLowerCase();\nconst affectedPeople = affects === 'area' ? 800 : affects === 'me' ? 20 : 150;\nreturn [{ json: { id: b.id, type, team, department, affectedPeople, description: b.description, lat: b.lat, lng: b.lng } }];\n"
       },
       "id": "997b5da4-954d-413a-a5fb-805ea15b93ae",
       "name": "Classify & Route",
