@@ -41,16 +41,18 @@ class ComplaintEndpoint extends Endpoint {
     return false;
   }
 
-  // Best-effort client IP (honours X-Forwarded-For behind the cloud LB).
-  // Defensive: never throws, returns '' if it can't be read.
+  // Real client IP behind the Serverpod Cloud load balancer. We trust ONLY the
+  // x-forwarded-for header (the true client); we deliberately do NOT fall back
+  // to the socket address, which behind the LB is shared by everyone and would
+  // make the IP guard block all users at once. Returns '' when there is no XFF
+  // (e.g. local dev) so the IP guard simply stays off there. Never throws.
   String _clientIp(Session session) {
     try {
-      final req = (session as dynamic).httpRequest;
-      if (req != null) {
-        final xff = req.headers.value('x-forwarded-for');
-        if (xff is String && xff.isNotEmpty) return xff.split(',').first.trim();
-        final addr = req.connectionInfo?.remoteAddress?.address;
-        if (addr is String && addr.isNotEmpty) return addr;
+      final req = session.request;
+      if (req == null) return '';
+      final xff = req.headers['x-forwarded-for'];
+      if (xff != null && xff.isNotEmpty) {
+        return xff.first.split(',').first.trim();
       }
     } catch (_) {}
     return '';
