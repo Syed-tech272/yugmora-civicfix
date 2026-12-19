@@ -149,7 +149,9 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
           decoration: BoxDecoration(
             color: chipColor,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(
+                color: c.recurring ? AppColors.recurring : Colors.white,
+                width: c.recurring ? 2.5 : 1.5),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.25),
@@ -161,6 +163,10 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (c.recurring) ...[
+                const Icon(Icons.autorenew_rounded, size: 13, color: Colors.white),
+                const SizedBox(width: 3),
+              ],
               Icon(typeIcon(c.type), size: 14, color: Colors.white),
               const SizedBox(width: 4),
               Flexible(

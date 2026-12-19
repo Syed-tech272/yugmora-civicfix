@@ -35,6 +35,14 @@ class _OverviewScreenState extends State<OverviewScreen> {
   int get _open => _all.where((c) => c.status != 'resolved').length;
   int get _overdue => _all.where((c) => c.overdue).length;
   int get _unassigned => _all.where((c) => !c.assigned && c.status != 'resolved').length;
+  int get _recurring => _all.where((c) => c.recurring && c.status != 'resolved').length;
+
+  /// The worst live items a supervisor should act on now, worst first.
+  List<Complaint> get _attentionList {
+    final list = _all.where((c) => c.needsAttention).toList()
+      ..sort((a, b) => b.riskScore.compareTo(a.riskScore));
+    return list;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -145,10 +153,10 @@ class _OverviewScreenState extends State<OverviewScreen> {
               final cards = [
                 _attnCard(Icons.warning_amber_rounded, AppColors.overdue,
                     '$_overdue overdue', 'Past their SLA window — resolve first.', 'Resolve now'),
+                _attnCard(Icons.autorenew_rounded, AppColors.recurring,
+                    '$_recurring recurring', 'Fixed before, came back — chronic spot.', 'Investigate'),
                 _attnCard(Icons.person_add_alt_1_rounded, AppColors.attn,
                     '$_unassigned unassigned', 'Needs an owner to start the clock.', 'Assign now'),
-                _attnCard(Icons.schedule_rounded, AppColors.brandDark,
-                    '1 nearing SLA', 'Less than 25% of the SLA window left.', 'Review now'),
               ];
               if (c.maxWidth > 760) {
                 return Row(
@@ -170,8 +178,82 @@ class _OverviewScreenState extends State<OverviewScreen> {
               );
             },
           ),
+          const SizedBox(height: 14),
+          _attentionList.isEmpty
+              ? const SizedBox.shrink()
+              : Column(
+                  children: [
+                    for (final c in _attentionList.take(4)) _attentionRow(c),
+                  ],
+                ),
         ],
       ),
+    );
+  }
+
+  // One row in the "needs attention now" list: issue + why + jump action.
+  Widget _attentionRow(Complaint c) {
+    final reason = c.attentionReason;
+    final reasonColor = c.recurring
+        ? AppColors.recurring
+        : (c.overdue ? AppColors.overdue : AppColors.attn);
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Row(
+        children: [
+          Icon(typeIcon(c.type), size: 18, color: departmentColor(c.department)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(c.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                    ),
+                    if (c.recurring) ...[
+                      const SizedBox(width: 6),
+                      _tag('RECURRING', AppColors.recurring),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text('${c.area} · ${c.reportsCount}× reported',
+                    style: const TextStyle(color: AppColors.low, fontSize: 11.5)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+            decoration: BoxDecoration(
+              color: reasonColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(reason,
+                style: TextStyle(color: reasonColor, fontSize: 11, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tag(String text, Color c) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(5)),
+      child: Text(text,
+          style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
     );
   }
 
@@ -275,8 +357,18 @@ class _OverviewScreenState extends State<OverviewScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                    ),
+                    if (c.recurring) ...[
+                      const SizedBox(width: 6),
+                      _tag('RECURRING', AppColors.recurring),
+                    ],
+                  ],
+                ),
                 const SizedBox(height: 2),
                 Text('${c.lat.toStringAsFixed(4)}, ${c.lng.toStringAsFixed(4)}',
                     style: const TextStyle(color: AppColors.low, fontSize: 11.5)),
@@ -372,7 +464,13 @@ class _OverviewScreenState extends State<OverviewScreen> {
           rows: [
             for (final c in _all)
               DataRow(cells: [
-                DataCell(Text(c.title, style: const TextStyle(fontWeight: FontWeight.w600))),
+                DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (c.recurring) ...[
+                    const Icon(Icons.autorenew_rounded, size: 14, color: AppColors.recurring),
+                    const SizedBox(width: 5),
+                  ],
+                  Text(c.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                ])),
                 DataCell(Text(c.area)),
                 DataCell(Row(children: [
                   Icon(categoryIcon(c.category), size: 15, color: AppColors.low),

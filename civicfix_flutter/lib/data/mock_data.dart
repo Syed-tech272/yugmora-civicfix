@@ -17,6 +17,8 @@ class Complaint {
   final DateTime createdAt;
   final int reportsCount; // how many citizens reported this same issue (dedup cluster size)
   final int affectedPeople; // estimated people affected (feeds the risk score)
+  final bool recurring; // same problem came back at the same spot after being fixed
+  final int? reopenedAfterDays; // if recurring: how many days since the last fix
 
   const Complaint({
     required this.id,
@@ -35,20 +37,23 @@ class Complaint {
     this.department = 'General',
     this.reportsCount = 1,
     this.affectedPeople = 0,
+    this.recurring = false,
+    this.reopenedAfterDays,
   });
 
   bool get overdue => hoursLeft < 0 && status != 'resolved';
 
   /// Risk-based triage score (0–100). Higher = serve first.
   /// Combines severity, how many people are affected, how many reported it,
-  /// and whether it has blown its SLA. This is what sorts the queue — not
-  /// first-come-first-served.
+  /// whether it has blown its SLA, and whether it's a chronic (recurring) issue.
+  /// This is what sorts the queue — not first-come-first-served.
   int get riskScore {
     var s = 0;
     s += switch (priority) { 'high' => 45, 'medium' => 25, _ => 10 };
     s += (affectedPeople / 50).clamp(0, 25).round(); // up to +25 for reach
     s += (reportsCount * 4).clamp(0, 20); // up to +20 for repeat reports
     if (overdue) s += 10;
+    if (recurring) s += 12; // chronic problems get pushed up
     return s.clamp(0, 100);
   }
 
@@ -59,6 +64,25 @@ class Complaint {
           : riskScore >= 25
               ? 'Medium'
               : 'Low';
+
+  /// Should a supervisor look at this now? True when it's a live issue that is
+  /// critical, past its SLA, a chronic repeat, or reported by many people.
+  bool get needsAttention =>
+      status != 'resolved' &&
+      (riskBand == 'Critical' || overdue || recurring || reportsCount >= 5);
+
+  /// Short, human reason it needs attention — most serious first.
+  String get attentionReason {
+    if (overdue) return 'SLA breached — overdue';
+    if (recurring) {
+      return reopenedAfterDays == null
+          ? 'Recurring — came back after being fixed'
+          : 'Recurring — back after ${reopenedAfterDays}d';
+    }
+    if (riskBand == 'Critical') return 'Critical risk';
+    if (reportsCount >= 5) return '$reportsCount citizens reporting';
+    return 'Needs attention';
+  }
 }
 
 /// The four city departments complaints route to.
@@ -74,11 +98,11 @@ List<Complaint> demoComplaints() {
   final now = DateTime.now();
   return [
     Complaint(id: 1048, title: 'Pothole on Banjara Hills Rd 3', category: 'Roads', type: 'pothole', team: 'Roads', department: 'Roads', status: 'in_progress', priority: 'high', assigned: true, hoursLeft: 7, lat: 17.4156, lng: 78.4347, area: 'Banjara Hills', reportsCount: 6, affectedPeople: 900, createdAt: now.subtract(const Duration(hours: 7))),
-    Complaint(id: 1047, title: 'Open drain overflowing near school', category: 'Sanitation', type: 'drainage', team: 'Drainage', department: 'Drainage & Sewage', status: 'open', priority: 'high', assigned: false, hoursLeft: -4, lat: 17.4260, lng: 78.4520, area: 'Punjagutta', reportsCount: 9, affectedPeople: 1400, createdAt: now.subtract(const Duration(hours: 28))),
+    Complaint(id: 1047, title: 'Open drain overflowing near school', category: 'Sanitation', type: 'drainage', team: 'Drainage', department: 'Drainage & Sewage', status: 'open', priority: 'high', assigned: false, hoursLeft: -4, lat: 17.4260, lng: 78.4520, area: 'Punjagutta', reportsCount: 9, affectedPeople: 1400, recurring: true, reopenedAfterDays: 3, createdAt: now.subtract(const Duration(hours: 28))),
     Complaint(id: 1046, title: 'Garbage dumped at market corner', category: 'Sanitation', type: 'garbage', team: 'Sanitation', department: 'Garbage & Sanitation', status: 'in_progress', priority: 'medium', assigned: true, hoursLeft: 12, lat: 17.4850, lng: 78.4100, area: 'Kukatpally', reportsCount: 4, affectedPeople: 250, createdAt: now.subtract(const Duration(hours: 3))),
     Complaint(id: 1045, title: 'Broken streetlight — Elm St', category: 'Infrastructure', type: 'streetlight', team: 'Electricity', department: 'Streetlights', status: 'open', priority: 'medium', assigned: false, hoursLeft: 2, lat: 17.4375, lng: 78.4483, area: 'Ameerpet', reportsCount: 2, affectedPeople: 120, createdAt: now.subtract(const Duration(hours: 9))),
     Complaint(id: 1044, title: 'Burst water pipe flooding the street', category: 'Sanitation', type: 'water_leak', team: 'Drainage', department: 'Drainage & Sewage', status: 'open', priority: 'high', assigned: false, hoursLeft: 3, lat: 17.4480, lng: 78.3915, area: 'Madhapur', reportsCount: 5, affectedPeople: 500, createdAt: now.subtract(const Duration(hours: 5))),
-    Complaint(id: 1043, title: 'Open manhole, no cover — danger', category: 'Sanitation', type: 'manhole', team: 'Drainage', department: 'Drainage & Sewage', status: 'open', priority: 'high', assigned: false, hoursLeft: -6, lat: 17.3687, lng: 78.5247, area: 'Dilsukhnagar', reportsCount: 7, affectedPeople: 800, createdAt: now.subtract(const Duration(hours: 30))),
+    Complaint(id: 1043, title: 'Open manhole, no cover — danger', category: 'Sanitation', type: 'manhole', team: 'Drainage', department: 'Drainage & Sewage', status: 'open', priority: 'high', assigned: false, hoursLeft: -6, lat: 17.3687, lng: 78.5247, area: 'Dilsukhnagar', reportsCount: 7, affectedPeople: 800, recurring: true, reopenedAfterDays: 5, createdAt: now.subtract(const Duration(hours: 30))),
     Complaint(id: 1042, title: 'Fallen tree blocking the road', category: 'Roads', type: 'fallen_tree', team: 'Roads', department: 'Roads', status: 'in_progress', priority: 'medium', assigned: true, hoursLeft: 8, lat: 17.4300, lng: 78.4070, area: 'Jubilee Hills', reportsCount: 3, affectedPeople: 200, createdAt: now.subtract(const Duration(hours: 4))),
     Complaint(id: 1041, title: 'Dead animal on roadside', category: 'Sanitation', type: 'dead_animal', team: 'Sanitation', department: 'Garbage & Sanitation', status: 'open', priority: 'low', assigned: false, hoursLeft: 20, lat: 17.4399, lng: 78.4983, area: 'Secunderabad', reportsCount: 2, affectedPeople: 60, createdAt: now.subtract(const Duration(hours: 6))),
     Complaint(id: 1040, title: 'Construction debris left on footpath', category: 'Sanitation', type: 'debris', team: 'Sanitation', department: 'Garbage & Sanitation', status: 'open', priority: 'low', assigned: false, hoursLeft: 40, lat: 17.4401, lng: 78.3489, area: 'Gachibowli', reportsCount: 1, affectedPeople: 90, createdAt: now.subtract(const Duration(hours: 5))),

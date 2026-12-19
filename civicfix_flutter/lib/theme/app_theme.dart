@@ -31,6 +31,9 @@ class AppColors {
   static const attnBg = Color(0xFFFFF6E9);
   static const attnLine = Color(0xFFFCE3BD);
   static const attn = Color(0xFFEA8C00);
+
+  // Recurring / chronic issue (came back after being fixed)
+  static const recurring = Color(0xFFB91C1C); // deep red
 }
 
 Color statusColor(String s) {

@@ -109,7 +109,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Turn the complaint into a Google Maps link + department & citizen emails.\nconst r = $('Build Response').first().json;\nconst b = ($('Webhook').first().json.body) || {};\nconst lat = b.lat, lng = b.lng;\n\n// geotag -> clickable Google Maps link\nconst mapLink = 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;\n\n// target response time by priority\nconst etaMap = { Critical: '30 minutes', High: '45 minutes', Medium: '2 hours', Low: '24 hours' };\nconst eta = etaMap[r.priority] || '24 hours';\n\n// EDIT these to the real department inboxes before the live demo:\nconst DEPT_EMAILS = {\n  'Roads': 'roads.team@civicfix.example',\n  'Drainage & Sewage': 'drainage.team@civicfix.example',\n  'Garbage & Sanitation': 'sanitation.team@civicfix.example',\n  'Streetlights': 'electrical.team@civicfix.example'\n};\nconst deptEmail = DEPT_EMAILS[r.department] || 'ops@civicfix.example';\nconst citizenEmail = String(b.email || '').trim();\nconst reports = Number(r.reportsCount || b.reportsCount || 1);\n\nconst deptSubject = '[CivicFix] ' + r.priority + ' - ' + r.type + ' - ' + r.area + ' (#' + r.id + ')';\nconst deptBody = [\n  'New civic complaint routed to ' + r.department + '.',\n  '',\n  'Reference: #' + r.id,\n  'Type: ' + r.type,\n  'Priority: ' + r.priority + ' (risk score ' + r.riskScore + ')',\n  'Area: ' + r.area,\n  'People affected (est.): ' + r.affectedPeople,\n  'Citizen reports merged: ' + reports,\n  '',\n  'Description:',\n  (b.description || ''),\n  '',\n  'Open location in Google Maps: ' + mapLink,\n  'Coordinates: ' + lat + ', ' + lng,\n  '',\n  'Target response time: ' + eta + '.',\n  'Please dispatch a team and update the status in the CivicFix console.'\n].join('\\n');\n\nconst citizenSubject = 'CivicFix: complaint received (#' + r.id + ')';\nconst citizenBody = [\n  'Thank you for reporting an issue with CivicFix.',\n  '',\n  'Your complaint (#' + r.id + ') has been received and routed to the ' + r.department + ' department as ' + r.priority + ' priority.',\n  '',\n  'Location: ' + mapLink,\n  '',\n  'Our team aims to reach the spot within ' + eta + '. We will email you again when the status changes.',\n  '',\n  '- CivicFix'\n].join('\\n');\n\nreturn [{ json: Object.assign({}, r, { mapLink, eta, deptEmail, citizenEmail, hasCitizenEmail: citizenEmail.length > 0, deptSubject, deptBody, citizenSubject, citizenBody }) }];\n"
+        "jsCode": "// Turn the complaint into a Google Maps link + department & citizen emails.\nconst r = $('Build Response').first().json;\nconst b = ($('Webhook').first().json.body) || {};\nconst lat = b.lat, lng = b.lng;\n\n// geotag -> clickable Google Maps link\nconst mapLink = 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;\n\n// target response time by priority\nconst etaMap = { Critical: '30 minutes', High: '45 minutes', Medium: '2 hours', Low: '24 hours' };\nconst eta = etaMap[r.priority] || '24 hours';\n\n// EDIT these to the real department inboxes before the live demo:\nconst DEPT_EMAILS = {\n  'Roads': 'syedsajju48@gmail.com',\n  'Drainage & Sewage': 'syedsajju48@gmail.com',\n  'Garbage & Sanitation': 'syedsajju48@gmail.com',\n  'Streetlights': 'syedsajju48@gmail.com'\n};\nconst deptEmail = DEPT_EMAILS[r.department] || 'syedsajju48@gmail.com';\nconst citizenEmail = String(b.email || '').trim();\nconst reports = Number(r.reportsCount || b.reportsCount || 1);\n\nconst deptSubject = '[CivicFix] ' + r.priority + ' - ' + r.type + ' - ' + r.area + ' (#' + r.id + ')';\nconst deptBody = [\n  'New civic complaint routed to ' + r.department + '.',\n  '',\n  'Reference: #' + r.id,\n  'Type: ' + r.type,\n  'Priority: ' + r.priority + ' (risk score ' + r.riskScore + ')',\n  'Area: ' + r.area,\n  'People affected (est.): ' + r.affectedPeople,\n  'Citizen reports merged: ' + reports,\n  '',\n  'Description:',\n  (b.description || ''),\n  '',\n  'Open location in Google Maps: ' + mapLink,\n  'Coordinates: ' + lat + ', ' + lng,\n  '',\n  'Target response time: ' + eta + '.',\n  'Please dispatch a team and update the status in the CivicFix console.'\n].join('\\n');\n\nconst citizenSubject = 'CivicFix: complaint received (#' + r.id + ')';\nconst citizenBody = [\n  'Thank you for reporting an issue with CivicFix.',\n  '',\n  'Your complaint (#' + r.id + ') has been received and routed to the ' + r.department + ' department as ' + r.priority + ' priority.',\n  '',\n  'Location: ' + mapLink,\n  '',\n  'Our team aims to reach the spot within ' + eta + '. We will email you again when the status changes.',\n  '',\n  '- CivicFix'\n].join('\\n');\n\nreturn [{ json: Object.assign({}, r, { mapLink, eta, deptEmail, citizenEmail, hasCitizenEmail: citizenEmail.length > 0, deptSubject, deptBody, citizenSubject, citizenBody }) }];\n"
       },
       "id": "a1111111-0000-0000-0000-000000000001",
       "name": "Build Emails",
@@ -192,6 +192,36 @@
       ],
       "credentials": {},
       "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "e2222222-0000-0000-0000-000000000001",
+      "name": "On Workflow Error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        16,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "civicfix@example.com",
+        "toEmail": "syedsajju48@gmail.com",
+        "subject": "=[CivicFix] Workflow FAILED - {{ $json.execution.lastNodeExecuted }}",
+        "emailFormat": "text",
+        "text": "=CivicFix workflow FAILED.\n\nWorkflow: {{ $json.workflow.name }}\nExecution: {{ $json.execution.id }}\nFailed node: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\n\nOpen in n8n: {{ $json.execution.url }}",
+        "options": {}
+      },
+      "id": "e2222222-0000-0000-0000-000000000002",
+      "name": "Email Failure Alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        240,
+        220
+      ],
+      "credentials": {}
     }
   ],
   "connections": {
@@ -282,10 +312,22 @@
         ],
         []
       ]
+    },
+    "On Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Email Failure Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "pinData": {},
   "meta": {
     "instanceId": "0e2d1caf9474f480d18d3bde7f3245237eb103e6f9d329ea9133fc38826e2ef4"
-  }
+  },
+  "settings": {}
 }
