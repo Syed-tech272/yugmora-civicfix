@@ -97,8 +97,13 @@ class ComplaintEndpoint extends Endpoint {
     return s.clamp(0, 100);
   }
 
-  String _band(int s) =>
-      s >= 70 ? 'Critical' : s >= 45 ? 'High' : s >= 25 ? 'Medium' : 'Low';
+  String _band(int s) => s >= 70
+      ? 'Critical'
+      : s >= 45
+      ? 'High'
+      : s >= 25
+      ? 'Medium'
+      : 'Low';
 
   // Distance between two lat/lng points in metres (haversine).
   double _metres(double la1, double lo1, double la2, double lo2) {
@@ -106,8 +111,12 @@ class ComplaintEndpoint extends Endpoint {
     double rad(double d) => d * math.pi / 180;
     final dLa = rad(la2 - la1);
     final dLo = rad(lo2 - lo1);
-    final a = math.sin(dLa / 2) * math.sin(dLa / 2) +
-        math.cos(rad(la1)) * math.cos(rad(la2)) * math.sin(dLo / 2) * math.sin(dLo / 2);
+    final a =
+        math.sin(dLa / 2) * math.sin(dLa / 2) +
+        math.cos(rad(la1)) *
+            math.cos(rad(la2)) *
+            math.sin(dLo / 2) *
+            math.sin(dLo / 2);
     return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
   }
 
@@ -132,13 +141,15 @@ class ComplaintEndpoint extends Endpoint {
     // Security layer 1b: per-IP flood guard (beats device-id rotation).
     if (_ipFlooded(_clientIp(session))) {
       throw Exception(
-          'Too many reports from this network. Please wait a minute and try again.');
+        'Too many reports from this network. Please wait a minute and try again.',
+      );
     }
 
     // Security layer 1: per-device throttle.
     if (_rateLimited(deviceId)) {
       throw Exception(
-          'Too many reports in a short time. Please wait a minute and try again.');
+        'Too many reports in a short time. Please wait a minute and try again.',
+      );
     }
 
     // Security layer 2: input validation + sanitisation.
@@ -149,16 +160,20 @@ class ComplaintEndpoint extends Endpoint {
         .replaceAll(RegExp(r'[<>]'), '')
         .trim();
     if (desc.isEmpty) throw Exception('Please describe the problem.');
-    if (desc.length > 1000) throw Exception('Description is too long (max 1000 characters).');
+    if (desc.length > 1000)
+      throw Exception('Description is too long (max 1000 characters).');
     if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
       throw Exception('Location is out of range.');
     }
     final cleanType = _deptFor.containsKey(type) ? type : 'other';
     // Accept the email only if it looks valid; otherwise drop it (no email sent).
-    final cleanEmail = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim())
+    final cleanEmail =
+        RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim())
         ? email.trim()
         : '';
-    final affectedPeople = affects == 'area' ? 800 : (affects == 'me' ? 20 : 150);
+    final affectedPeople = affects == 'area'
+        ? 800
+        : (affects == 'me' ? 20 : 150);
     final now = DateTime.now();
 
     // Duplicate-merge: same type, not resolved, within 150 m, in the last 24 h.
@@ -172,7 +187,12 @@ class ComplaintEndpoint extends Endpoint {
       if (now.difference(c.createdAt) > const Duration(hours: 24)) continue;
       if (_metres(lat, lng, c.lat, c.lng) <= 150) {
         final newCount = c.reportsCount + 1;
-        final score = _risk(c.type, c.affectedPeople ?? affectedPeople, newCount, false);
+        final score = _risk(
+          c.type,
+          c.affectedPeople ?? affectedPeople,
+          newCount,
+          false,
+        );
         final merged = c.copyWith(
           reportsCount: newCount,
           riskScore: score,
@@ -215,16 +235,20 @@ class ComplaintEndpoint extends Endpoint {
       try {
         final request = await client.postUrl(Uri.parse(webhookUrl));
         request.headers.contentType = ContentType.json;
-        request.write(jsonEncode({
-          'id': saved.id,
-          'description': saved.description,
-          'lat': saved.lat,
-          'lng': saved.lng,
-          'type': saved.type,
-          'affects': affects,
-          'email': cleanEmail,
-        }));
-        final response = await request.close().timeout(const Duration(seconds: 10));
+        request.write(
+          jsonEncode({
+            'id': saved.id,
+            'description': saved.description,
+            'lat': saved.lat,
+            'lng': saved.lng,
+            'type': saved.type,
+            'affects': affects,
+            'email': cleanEmail,
+          }),
+        );
+        final response = await request.close().timeout(
+          const Duration(seconds: 10),
+        );
         await response.drain<void>();
       } catch (error) {
         session.log('n8n webhook failed: $error', level: LogLevel.warning);
@@ -261,10 +285,16 @@ class ComplaintEndpoint extends Endpoint {
     final cleanType = _deptFor.containsKey(type) ? type : (complaint.type);
     final cleanTeam = (_teamFor[cleanType] ?? team).trim();
     final areaStripped = area.replaceAll(RegExp(r'[\x00-\x1F<>]'), '').trim();
-    final cleanArea =
-        areaStripped.length > 120 ? areaStripped.substring(0, 120) : areaStripped;
+    final cleanArea = areaStripped.length > 120
+        ? areaStripped.substring(0, 120)
+        : areaStripped;
     final dept = _deptFor[cleanType] ?? complaint.department;
-    final score = _risk(cleanType, complaint.affectedPeople ?? 150, complaint.reportsCount, false);
+    final score = _risk(
+      cleanType,
+      complaint.affectedPeople ?? 150,
+      complaint.reportsCount,
+      false,
+    );
     final updated = complaint.copyWith(
       type: cleanType,
       team: cleanTeam,
