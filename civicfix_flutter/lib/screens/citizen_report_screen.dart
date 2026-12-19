@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../theme/app_theme.dart';
+
 class CitizenReportScreen extends StatefulWidget {
   const CitizenReportScreen({super.key, this.onOpenDashboard});
 
@@ -110,14 +112,24 @@ class _CitizenReportScreenState extends State<CitizenReportScreen> {
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7F3),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF5F7F3),
-        title: const Row(
+        titleSpacing: 16,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.location_city, color: Color(0xFF176B4D)),
-            SizedBox(width: 8),
-            Text('CivicFix', style: TextStyle(fontWeight: FontWeight.w700)),
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: AppColors.brand,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.location_city_rounded,
+                  color: Colors.white, size: 18),
+            ),
+            const SizedBox(width: 10),
+            const Text('CivicFix',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
           ],
         ),
         actions: [
@@ -304,8 +316,11 @@ class _CitizenReportScreenState extends State<CitizenReportScreen> {
                           label: const Text('Report'),
                           style: FilledButton.styleFrom(
                             minimumSize: const Size.fromHeight(54),
-                            backgroundColor: const Color(0xFF176B4D),
+                            backgroundColor: AppColors.brand,
                             foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
                             textStyle: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
