@@ -439,6 +439,25 @@ class Endpoints extends _is.EndpointDispatch {
               ) async => (endpoints['complaint'] as _ikkv7sdc.ComplaintEndpoint)
                   .listComplaints(session),
         ),
+        'recentSecurityEvents': _is.MethodConnector(
+          name: 'recentSecurityEvents',
+          params: {
+            'limit': _is.ParameterDescription(
+              name: 'limit',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['complaint'] as _ikkv7sdc.ComplaintEndpoint)
+                  .recentSecurityEvents(
+                    session,
+                    limit: params['limit'],
+                  ),
+        ),
         'applyRouting': _is.MethodConnector(
           name: 'applyRouting',
           params: {

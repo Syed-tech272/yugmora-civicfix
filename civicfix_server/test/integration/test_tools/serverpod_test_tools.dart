@@ -16,6 +16,7 @@ import 'dart:io' as _idi;
 import 'package:civicfix_server/src/generated/complaint.dart' as _ir0uq2z6;
 import 'package:civicfix_server/src/generated/greetings/greeting.dart'
     as _ic4unwop;
+import 'package:civicfix_server/src/generated/security_event.dart' as _i5nj7ehs;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -724,6 +725,37 @@ class _ComplaintEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<List<_ir0uq2z6.Complaint>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_i5nj7ehs.SecurityEvent>> recentSecurityEvents(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required int limit,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'complaint',
+            method: 'recentSecurityEvents',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'complaint',
+          methodName: 'recentSecurityEvents',
+          parameters: _ist.testObjectToJson({'limit': limit}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_i5nj7ehs.SecurityEvent>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

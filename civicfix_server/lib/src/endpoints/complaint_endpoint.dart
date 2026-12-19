@@ -18,6 +18,26 @@ class ComplaintEndpoint extends Endpoint {
   static final Map<String, List<DateTime>> _hits = {};
   static final Map<String, List<DateTime>> _ipHits = {};
 
+  // Live "Security Wall" feed: the most recent blocked/flagged attempts, kept
+  // in memory (newest last) and shown on the staff dashboard. Capped so it
+  // can't grow without bound during a flood.
+  static final List<SecurityEvent> _securityLog = [];
+
+  void _flag(Session session, String reason, String message, bool blocked) {
+    final ip = _clientIp(session);
+    _securityLog.add(
+      SecurityEvent(
+        reason: reason,
+        message: message,
+        ip: ip.isEmpty ? 'unknown' : ip,
+        blocked: blocked,
+        createdAt: DateTime.now(),
+      ),
+    );
+    if (_securityLog.length > 200) _securityLog.removeAt(0);
+    session.log('SECURITY [$reason] $message', level: LogLevel.info);
+  }
+
   bool _rateLimited(String deviceId) {
     final key = deviceId.trim().isEmpty ? '_anon' : deviceId.trim();
     final cap = key == '_anon' ? 30 : 5; // per minute
@@ -61,14 +81,16 @@ class ComplaintEndpoint extends Endpoint {
   // Security layer 1c — bot protection (no paid service / CAPTCHA needed).
   // honeypot: a hidden field humans never fill; any value = a bot.
   // formAgeMs: how long the form was open before submit; near-instant = a bot.
-  void _botGuard(String honeypot, int formAgeMs) {
+  void _botGuard(Session session, String honeypot, int formAgeMs) {
     if (honeypot.trim().isNotEmpty) {
+      _flag(session, 'bot_honeypot', 'Hidden honeypot field was filled', true);
       throw SubmitError(
         reason: 'bot_honeypot',
         message: 'Automated submission detected.',
       );
     }
     if (formAgeMs > 0 && formAgeMs < 1500) {
+      _flag(session, 'bot_too_fast', 'Form submitted in ${formAgeMs}ms', true);
       throw SubmitError(
         reason: 'bot_too_fast',
         message: 'Submitted too fast to be a person.',
@@ -144,10 +166,16 @@ class ComplaintEndpoint extends Endpoint {
     int formAgeMs = 0,
   }) async {
     // Security layer 1c: bot protection (honeypot + submit timing).
-    _botGuard(honeypot, formAgeMs);
+    _botGuard(session, honeypot, formAgeMs);
 
     // Security layer 1b: per-IP flood guard (beats device-id rotation).
     if (_ipFlooded(_clientIp(session))) {
+      _flag(
+        session,
+        'rate_ip',
+        'Too many requests from this IP (20/min cap)',
+        true,
+      );
       throw SubmitError(
         reason: 'rate_ip',
         message:
@@ -157,6 +185,12 @@ class ComplaintEndpoint extends Endpoint {
 
     // Security layer 1: per-device throttle.
     if (_rateLimited(deviceId)) {
+      _flag(
+        session,
+        'rate_device',
+        'Device "$deviceId" over its rate limit',
+        true,
+      );
       throw SubmitError(
         reason: 'rate_device',
         message:
@@ -167,10 +201,22 @@ class ComplaintEndpoint extends Endpoint {
     // Security layer 2: input validation + sanitisation.
     // Strip control chars and angle brackets (defuses HTML/script injection
     // before the text is ever shown in a dashboard).
+    final hadMarkup =
+        RegExp(r'[<>]').hasMatch(description) ||
+        RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]').hasMatch(description);
     final desc = description
         .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), '')
         .replaceAll(RegExp(r'[<>]'), '')
         .trim();
+    if (hadMarkup && desc.isNotEmpty) {
+      // The dangerous characters were stripped — log it as a neutralised attack.
+      _flag(
+        session,
+        'injection',
+        'HTML/script characters stripped from input',
+        true,
+      );
+    }
     if (desc.isEmpty) {
       throw SubmitError(
         reason: 'empty',
@@ -178,12 +224,24 @@ class ComplaintEndpoint extends Endpoint {
       );
     }
     if (desc.length > 2000) {
+      _flag(
+        session,
+        'too_long',
+        'Oversized payload (${desc.length} chars)',
+        true,
+      );
       throw SubmitError(
         reason: 'too_long',
         message: 'Description is too long (max 2000 characters).',
       );
     }
     if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      _flag(
+        session,
+        'bad_location',
+        'Out-of-range coordinates ($lat, $lng)',
+        true,
+      );
       throw SubmitError(
         reason: 'bad_location',
         message: 'Location is out of range.',
@@ -290,6 +348,16 @@ class ComplaintEndpoint extends Endpoint {
       session,
       orderByList: (t) => [t.createdAt.desc()],
     );
+  }
+
+  /// Recent blocked/flagged intrusion attempts for the staff "Security Wall",
+  /// newest first. In-memory, so it resets when the server restarts.
+  Future<List<SecurityEvent>> recentSecurityEvents(
+    Session session, {
+    int limit = 50,
+  }) async {
+    final n = limit.clamp(1, 200);
+    return _securityLog.reversed.take(n).toList();
   }
 
   /// Update a complaint after the AI classifier decides type/team/area.

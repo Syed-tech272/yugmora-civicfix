@@ -16,6 +16,7 @@ jwtRefresh:
 complaint:
   - submitComplaint:
   - listComplaints:
+  - recentSecurityEvents:
   - applyRouting:
 greeting:
   - hello:

@@ -12,10 +12,20 @@ import '../screens/live_map_screen.dart';
 import '../screens/analytics_screen.dart';
 import '../screens/departments_screen.dart';
 import '../screens/help_support_screen.dart';
+import '../screens/security_screen.dart';
 
 enum Role { citizen, staff }
 
-enum Section { overview, report, map, complaints, departments, analytics, help }
+enum Section {
+  overview,
+  report,
+  map,
+  complaints,
+  departments,
+  analytics,
+  security,
+  help,
+}
 
 class _NavItem {
   final Section section;
@@ -37,6 +47,7 @@ const _staffNav = <_NavItem>[
   _NavItem(Section.map, Icons.location_on_outlined, 'Live Map'),
   _NavItem(Section.departments, Icons.apartment_outlined, 'Departments'),
   _NavItem(Section.analytics, Icons.bar_chart_rounded, 'Analytics'),
+  _NavItem(Section.security, Icons.shield_outlined, 'Security Wall'),
 ];
 
 List<_NavItem> _navFor(Role r) => r == Role.citizen ? _citizenNav : _staffNav;
@@ -82,6 +93,8 @@ class _AppShellState extends State<AppShell> {
         return 'Departments';
       case Section.analytics:
         return 'Analytics';
+      case Section.security:
+        return 'Security Wall';
       case Section.help:
         return 'Help & Support';
     }
@@ -102,6 +115,8 @@ class _AppShellState extends State<AppShell> {
         return const AnalyticsScreen();
       case Section.departments:
         return const DepartmentsScreen();
+      case Section.security:
+        return const SecurityScreen();
       case Section.help:
         return const HelpSupportScreen();
       case Section.complaints:

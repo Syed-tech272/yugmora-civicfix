@@ -14,6 +14,7 @@ import 'dart:async' as _ida;
 import 'package:civicfix_client/src/protocol/complaint.dart' as _ira1suih;
 import 'package:civicfix_client/src/protocol/greetings/greeting.dart'
     as _i6624o1h;
+import 'package:civicfix_client/src/protocol/security_event.dart' as _i4qhx588;
 import 'package:http/http.dart' as _i85jenna;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
@@ -399,6 +400,16 @@ class EndpointComplaint extends _isc.EndpointRef {
         'listComplaints',
         {},
       );
+
+  /// Recent blocked/flagged intrusion attempts for the staff "Security Wall",
+  /// newest first. In-memory, so it resets when the server restarts.
+  _ida.Future<List<_i4qhx588.SecurityEvent>> recentSecurityEvents({
+    required int limit,
+  }) => caller.callServerEndpoint<List<_i4qhx588.SecurityEvent>>(
+    'complaint',
+    'recentSecurityEvents',
+    {'limit': limit},
+  );
 
   /// Update a complaint after the AI classifier decides type/team/area.
   _ida.Future<_ira1suih.Complaint> applyRouting(

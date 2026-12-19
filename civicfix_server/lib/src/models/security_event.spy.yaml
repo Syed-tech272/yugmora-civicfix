@@ -1,0 +1,10 @@
+### A blocked (or flagged) intrusion attempt, shown live on the staff
+### "Security Wall". Not a database table — the server keeps the recent ones
+### in memory and serves them to the dashboard.
+class: SecurityEvent
+fields:
+  reason: String
+  message: String
+  ip: String
+  blocked: bool
+  createdAt: DateTime

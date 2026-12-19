@@ -12,6 +12,7 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:civicfix_client/src/protocol/complaint.dart' as _ira1suih;
+import 'package:civicfix_client/src/protocol/security_event.dart' as _i4qhx588;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -19,9 +20,11 @@ import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import 'complaint.dart' as _icywt77n;
 import 'greetings/greeting.dart' as _izw8z7ou;
+import 'security_event.dart' as _icajbv2v;
 import 'submit_error.dart' as _in35jsfi;
 export 'complaint.dart';
 export 'greetings/greeting.dart';
+export 'security_event.dart';
 export 'submit_error.dart';
 export 'client.dart';
 
@@ -40,11 +43,14 @@ class Protocol extends _isc.SerializationManager
         types: const [
           _isc.getType<_icywt77n.Complaint>,
           _isc.getType<_izw8z7ou.Greeting>,
+          _isc.getType<_icajbv2v.SecurityEvent>,
           _isc.getType<_in35jsfi.SubmitError>,
           _isc.getType<_icywt77n.Complaint?>,
           _isc.getType<_izw8z7ou.Greeting?>,
+          _isc.getType<_icajbv2v.SecurityEvent?>,
           _isc.getType<_in35jsfi.SubmitError?>,
           _isc.getType<List<_ira1suih.Complaint>>,
+          _isc.getType<List<_i4qhx588.SecurityEvent>>,
         ],
         modules: const [
           _iaic.Protocol.new,
@@ -53,6 +59,7 @@ class Protocol extends _isc.SerializationManager
         classNames: const [
           'Complaint',
           'Greeting',
+          'SecurityEvent',
           'SubmitError',
         ],
       );
@@ -87,6 +94,9 @@ class Protocol extends _isc.SerializationManager
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
     }
+    if (t == _icajbv2v.SecurityEvent) {
+      return _icajbv2v.SecurityEvent.fromJson(data) as T;
+    }
     if (t == _in35jsfi.SubmitError) {
       return _in35jsfi.SubmitError.fromJson(data) as T;
     }
@@ -96,12 +106,22 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_izw8z7ou.Greeting?>()) {
       return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_icajbv2v.SecurityEvent?>()) {
+      return (data != null ? _icajbv2v.SecurityEvent.fromJson(data) : null)
+          as T;
+    }
     if (t == _isc.getType<_in35jsfi.SubmitError?>()) {
       return (data != null ? _in35jsfi.SubmitError.fromJson(data) : null) as T;
     }
     if (t == List<_ira1suih.Complaint>) {
       return (data as List)
               .map((e) => deserialize<_ira1suih.Complaint>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i4qhx588.SecurityEvent>) {
+      return (data as List)
+              .map((e) => deserialize<_i4qhx588.SecurityEvent>(e))
               .toList()
           as T;
     }
@@ -122,6 +142,7 @@ class Protocol extends _isc.SerializationManager
     return switch (type) {
       _icywt77n.Complaint => 'Complaint',
       _izw8z7ou.Greeting => 'Greeting',
+      _icajbv2v.SecurityEvent => 'SecurityEvent',
       _in35jsfi.SubmitError => 'SubmitError',
       _ => null,
     };
@@ -141,6 +162,8 @@ class Protocol extends _isc.SerializationManager
         return 'Complaint';
       case _izw8z7ou.Greeting():
         return 'Greeting';
+      case _icajbv2v.SecurityEvent():
+        return 'SecurityEvent';
       case _in35jsfi.SubmitError():
         return 'SubmitError';
     }
@@ -170,6 +193,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'Greeting') {
       return deserialize<_izw8z7ou.Greeting>(data['data']);
+    }
+    if (dataClassName == 'SecurityEvent') {
+      return deserialize<_icajbv2v.SecurityEvent>(data['data']);
     }
     if (dataClassName == 'SubmitError') {
       return deserialize<_in35jsfi.SubmitError>(data['data']);
