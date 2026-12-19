@@ -8,13 +8,13 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "id": "n1",
+      "id": "37a42e24-f250-4c27-8db7-c761b3230e65",
       "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        0,
-        0
+        -208,
+        -64
       ],
       "webhookId": "civicfix-complaint"
     },
@@ -29,32 +29,32 @@
         "jsonBody": "{\"contents\": [{\"parts\": [{\"text\": \"You are a civic complaint classifier. Read the complaint and reply with ONLY one word from this list: pothole, drainage, garbage, streetlight, other. Use 'drainage' for sewage, open drains, waterlogging or flooding. Complaint: {{ $json.body.description }}\"}]}]}",
         "options": {}
       },
-      "id": "n2",
+      "id": "84549d30-45d6-4d3e-818b-7fa346c32a72",
       "name": "Gemini Classify",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        220,
-        0
+        16,
+        -64
       ],
+      "credentials": {},
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
         "jsCode": "// Read Gemini's answer safely; default to 'other' if anything is missing.\nlet answer = '';\ntry { answer = $json?.candidates?.[0]?.content?.parts?.[0]?.text || ''; } catch (e) { answer = ''; }\nanswer = String(answer).toLowerCase().trim();\n\nconst types = ['pothole', 'drainage', 'garbage', 'streetlight'];\nconst type = types.find(t => answer.includes(t)) || 'other';\n// Route each type to its city department + field team.\nconst deptMap = { pothole: 'Roads', drainage: 'Drainage & Sewage', garbage: 'Garbage & Sanitation', streetlight: 'Streetlights', other: 'Roads' };\nconst teamMap = { pothole: 'Roads', drainage: 'Drainage', garbage: 'Sanitation', streetlight: 'Electricity', other: 'Roads' };\nconst department = deptMap[type];\nconst team = teamMap[type];\n\n// Original complaint from the Webhook (Serverpod sent id, description, lat, lng,\n// and optional affects: me|street|area).\nconst b = ($('Webhook').first().json.body) || {};\nconst affects = String(b.affects || 'street').toLowerCase();\nconst affectedPeople = affects === 'area' ? 800 : affects === 'me' ? 20 : 150;\nreturn [{ json: { id: b.id, type, team, department, affectedPeople, description: b.description, lat: b.lat, lng: b.lng } }];\n"
       },
-      "id": "n3",
+      "id": "997b5da4-954d-413a-a5fb-805ea15b93ae",
       "name": "Classify & Route",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        440,
-        0
+        240,
+        -64
       ]
     },
     {
       "parameters": {
-        "method": "GET",
         "url": "=https://nominatim.openstreetmap.org/reverse?format=json&lat={{ $json.lat }}&lon={{ $json.lng }}",
         "sendHeaders": true,
         "headerParameters": {
@@ -67,27 +67,27 @@
         },
         "options": {}
       },
-      "id": "n4",
+      "id": "4d7fb1df-9718-42b7-9753-9a76e0a4f6f7",
       "name": "Get Area (Nominatim)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        660,
-        0
+        464,
+        -64
       ],
       "onError": "continueRegularOutput"
     },
     {
       "parameters": {
-        "jsCode": "// Pull a short area name from Nominatim; if it failed, use 'Unknown'.\nlet area = 'Unknown';\ntry {\n  const a = $json.address || {};\n  area = a.suburb || a.city || a.town || a.village || a.county || a.state || 'Unknown';\n} catch (e) { area = 'Unknown'; }\n\nconst r = $('Classify & Route').first().json;\n\n// Risk-based triage score (0-100) — same formula the app previews.\n// severity by type + reach (people affected) + repeat reports (dedup) + overdue.\nconst sevMap = { drainage: 45, pothole: 45, streetlight: 25, garbage: 25, other: 10 };\nlet score = sevMap[r.type] ?? 10;\nscore += Math.min(25, Math.round((r.affectedPeople || 0) / 50));\nconst reports = Number(r.reportsCount || 1); // backend sets this after dedup merge\nscore += Math.min(20, reports * 4);\nscore = Math.max(0, Math.min(100, score));\nconst band = score >= 70 ? 'Critical' : score >= 45 ? 'High' : score >= 25 ? 'Medium' : 'Low';\n\nreturn [{ json: { id: r.id, type: r.type, team: r.team, department: r.department, area, affectedPeople: r.affectedPeople, riskScore: score, priority: band, status: 'routed' } }];\n"
+        "jsCode": "// Pull a short area name from Nominatim; if it failed, use 'Unknown'.\nlet area = 'Unknown';\ntry {\n  const a = $json.address || {};\n  area = a.suburb || a.city || a.town || a.village || a.county || a.state || 'Unknown';\n} catch (e) { area = 'Unknown'; }\n\nconst r = $('Classify & Route').first().json;\n\n// Risk-based triage score (0-100) - same formula the app previews.\n// severity by type + reach (people affected) + repeat reports (dedup) + overdue.\nconst sevMap = { drainage: 45, pothole: 45, streetlight: 25, garbage: 25, other: 10 };\nlet score = sevMap[r.type] ?? 10;\nscore += Math.min(25, Math.round((r.affectedPeople || 0) / 50));\nconst reports = Number(r.reportsCount || 1); // backend sets this after dedup merge\nscore += Math.min(20, reports * 4);\nscore = Math.max(0, Math.min(100, score));\nconst band = score >= 70 ? 'Critical' : score >= 45 ? 'High' : score >= 25 ? 'Medium' : 'Low';\n\nreturn [{ json: { id: r.id, type: r.type, team: r.team, department: r.department, area, affectedPeople: r.affectedPeople, riskScore: score, priority: band, status: 'routed' } }];\n"
       },
-      "id": "n5",
+      "id": "1b13d668-c648-4233-aca5-c80b22bc39f0",
       "name": "Build Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        880,
-        0
+        672,
+        -64
       ]
     },
     {
@@ -96,13 +96,13 @@
         "responseBody": "={{ JSON.stringify($json) }}",
         "options": {}
       },
-      "id": "n6",
+      "id": "5e0d3a22-92f9-44c2-8d25-02f44979bd13",
       "name": "Respond",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1100,
-        0
+        896,
+        -64
       ]
     }
   ],
@@ -163,7 +163,8 @@
       ]
     }
   },
-  "settings": {
-    "executionOrder": "v1"
+  "pinData": {},
+  "meta": {
+    "instanceId": "0e2d1caf9474f480d18d3bde7f3245237eb103e6f9d329ea9133fc38826e2ef4"
   }
 }
