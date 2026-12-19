@@ -17,6 +17,7 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
 import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
+import '../endpoints/complaint_endpoint.dart' as _ikkv7sdc;
 import '../greetings/greeting_endpoint.dart' as _il624ik7;
 
 class Endpoints extends _is.EndpointDispatch {
@@ -42,6 +43,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'jwtRefresh',
+          null,
+        ),
+      'complaint': _ikkv7sdc.ComplaintEndpoint()
+        ..initialize(
+          server,
+          'complaint',
           null,
         ),
       'greeting': _il624ik7.GreetingEndpoint()
@@ -342,6 +349,114 @@ class Endpoints extends _is.EndpointDispatch {
                         session,
                         refreshToken: params['refreshToken'],
                       ),
+        ),
+      },
+    );
+    connectors['complaint'] = _is.EndpointConnector(
+      name: 'complaint',
+      endpoint: endpoints['complaint']!,
+      methodConnectors: {
+        'submitComplaint': _is.MethodConnector(
+          name: 'submitComplaint',
+          params: {
+            'description': _is.ParameterDescription(
+              name: 'description',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'lat': _is.ParameterDescription(
+              name: 'lat',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'lng': _is.ParameterDescription(
+              name: 'lng',
+              type: _is.getType<double>(),
+              nullable: false,
+            ),
+            'type': _is.ParameterDescription(
+              name: 'type',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'affects': _is.ParameterDescription(
+              name: 'affects',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'photoUrl': _is.ParameterDescription(
+              name: 'photoUrl',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+            'deviceId': _is.ParameterDescription(
+              name: 'deviceId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['complaint'] as _ikkv7sdc.ComplaintEndpoint)
+                  .submitComplaint(
+                    session,
+                    params['description'],
+                    params['lat'],
+                    params['lng'],
+                    type: params['type'],
+                    affects: params['affects'],
+                    photoUrl: params['photoUrl'],
+                    deviceId: params['deviceId'],
+                  ),
+        ),
+        'listComplaints': _is.MethodConnector(
+          name: 'listComplaints',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['complaint'] as _ikkv7sdc.ComplaintEndpoint)
+                  .listComplaints(session),
+        ),
+        'applyRouting': _is.MethodConnector(
+          name: 'applyRouting',
+          params: {
+            'id': _is.ParameterDescription(
+              name: 'id',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'type': _is.ParameterDescription(
+              name: 'type',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'team': _is.ParameterDescription(
+              name: 'team',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'area': _is.ParameterDescription(
+              name: 'area',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['complaint'] as _ikkv7sdc.ComplaintEndpoint)
+                  .applyRouting(
+                    session,
+                    params['id'],
+                    params['type'],
+                    params['team'],
+                    params['area'],
+                  ),
         ),
       },
     );

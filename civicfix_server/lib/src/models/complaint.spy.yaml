@@ -1,0 +1,25 @@
+class: Complaint
+table: complaints
+
+fields:
+  type: String
+  description: String
+  photoUrl: String?
+  lat: double
+  lng: double
+  area: String?
+  department: String?
+  status: String
+  team: String?
+  priority: String?
+  riskScore: int?
+  affectedPeople: int?
+  reportsCount: int
+  createdAt: DateTime
+  updatedAt: DateTime
+
+indexes:
+  complaint_type_idx:
+    fields: type
+  complaint_created_idx:
+    fields: createdAt

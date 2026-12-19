@@ -11,6 +11,7 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
+import 'package:civicfix_client/src/protocol/complaint.dart' as _ira1suih;
 import 'package:civicfix_client/src/protocol/greetings/greeting.dart'
     as _i6624o1h;
 import 'package:http/http.dart' as _i85jenna;
@@ -352,6 +353,65 @@ class EndpointJwtRefresh extends _iacc.EndpointRefreshJwtTokens {
       );
 }
 
+/// Handles citizen complaints: validation, abuse protection, duplicate merging,
+/// risk-based triage, department routing, and the n8n hand-off.
+/// {@category Endpoint}
+class EndpointComplaint extends _isc.EndpointRef {
+  EndpointComplaint(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'complaint';
+
+  /// Submit a complaint. Returns the saved complaint — or, if it's a duplicate
+  /// of a recent nearby report, the existing one with its report count bumped.
+  _ida.Future<_ira1suih.Complaint> submitComplaint(
+    String description,
+    double lat,
+    double lng, {
+    required String type,
+    required String affects,
+    String? photoUrl,
+    required String deviceId,
+  }) => caller.callServerEndpoint<_ira1suih.Complaint>(
+    'complaint',
+    'submitComplaint',
+    {
+      'description': description,
+      'lat': lat,
+      'lng': lng,
+      'type': type,
+      'affects': affects,
+      'photoUrl': photoUrl,
+      'deviceId': deviceId,
+    },
+  );
+
+  /// All complaints, newest first (for the staff dashboard / analytics).
+  _ida.Future<List<_ira1suih.Complaint>> listComplaints() =>
+      caller.callServerEndpoint<List<_ira1suih.Complaint>>(
+        'complaint',
+        'listComplaints',
+        {},
+      );
+
+  /// Update a complaint after the AI classifier decides type/team/area.
+  _ida.Future<_ira1suih.Complaint> applyRouting(
+    int id,
+    String type,
+    String team,
+    String area,
+  ) => caller.callServerEndpoint<_ira1suih.Complaint>(
+    'complaint',
+    'applyRouting',
+    {
+      'id': id,
+      'type': type,
+      'team': team,
+      'area': area,
+    },
+  );
+}
+
 /// This is an example endpoint that returns a greeting message through
 /// its [hello] method.
 /// {@category Endpoint}
@@ -412,6 +472,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointJwtRefresh jwtRefresh = EndpointJwtRefresh(this);
 
+  late final EndpointComplaint complaint = EndpointComplaint(this);
+
   late final EndpointGreeting greeting = EndpointGreeting(this);
 
   late final Modules modules = Modules(this);
@@ -420,6 +482,7 @@ class Client extends _isc.ServerpodClientShared {
   Map<String, _isc.EndpointRef> get endpointRefLookup => {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
+    'complaint': complaint,
     'greeting': greeting,
   };
 
