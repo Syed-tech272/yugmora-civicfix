@@ -1,4 +1,6 @@
 // CivicFix — app shell with a labelled navy sidebar (ops-center layout).
+// One app, two doors: Citizen (public: report, track, help) and
+// Staff (internal: overview, map, departments, analytics). One web URL.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
@@ -8,6 +10,9 @@ import '../screens/overview_screen.dart';
 import '../screens/live_map_screen.dart';
 import '../screens/analytics_screen.dart';
 import '../screens/departments_screen.dart';
+import '../screens/help_support_screen.dart';
+
+enum Role { citizen, staff }
 
 enum Section { overview, report, map, complaints, departments, analytics, help }
 
@@ -18,15 +23,22 @@ class _NavItem {
   const _NavItem(this.section, this.icon, this.label);
 }
 
-const _navItems = <_NavItem>[
-  _NavItem(Section.overview, Icons.grid_view_rounded, 'Overview'),
+// Public (citizen) navigation.
+const _citizenNav = <_NavItem>[
   _NavItem(Section.report, Icons.add_circle_outline_rounded, 'Report an Issue'),
-  _NavItem(Section.map, Icons.location_on_outlined, 'Live Map'),
   _NavItem(Section.complaints, Icons.layers_outlined, 'My Complaints'),
-  _NavItem(Section.departments, Icons.apartment_outlined, 'Departments'),
-  _NavItem(Section.analytics, Icons.bar_chart_rounded, 'Analytics'),
   _NavItem(Section.help, Icons.help_outline_rounded, 'Help & Support'),
 ];
+
+// Internal (staff/officials) navigation.
+const _staffNav = <_NavItem>[
+  _NavItem(Section.overview, Icons.grid_view_rounded, 'Overview'),
+  _NavItem(Section.map, Icons.location_on_outlined, 'Live Map'),
+  _NavItem(Section.departments, Icons.apartment_outlined, 'Departments'),
+  _NavItem(Section.analytics, Icons.bar_chart_rounded, 'Analytics'),
+];
+
+List<_NavItem> _navFor(Role r) => r == Role.citizen ? _citizenNav : _staffNav;
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, this.initial = Section.report});
@@ -37,10 +49,18 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   late Section _section = widget.initial;
+  Role _role = Role.citizen;
 
   void _select(Section s, {bool fromDrawer = false}) {
     setState(() => _section = s);
     if (fromDrawer) Navigator.of(context).maybePop();
+  }
+
+  void _switchRole(Role r) {
+    setState(() {
+      _role = r;
+      _section = _navFor(r).first.section; // jump to that door's first screen
+    });
   }
 
   String get _title {
@@ -67,14 +87,16 @@ class _AppShellState extends State<AppShell> {
       case Section.overview:
         return const OverviewScreen();
       case Section.report:
-        return ReportScreen(onGoToOverview: () => _select(Section.overview));
+        return ReportScreen(onGoToOverview: () => _switchRole(Role.staff));
       case Section.map:
         return const LiveMapScreen();
       case Section.analytics:
         return const AnalyticsScreen();
       case Section.departments:
         return const DepartmentsScreen();
-      default:
+      case Section.help:
+        return const HelpSupportScreen();
+      case Section.complaints:
         return _ComingSoon(title: _title);
     }
   }
@@ -87,7 +109,12 @@ class _AppShellState extends State<AppShell> {
         body: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _Sidebar(current: _section, onSelect: (s) => _select(s)),
+            _Sidebar(
+              role: _role,
+              current: _section,
+              onSelect: (s) => _select(s),
+              onRole: _switchRole,
+            ),
             Expanded(child: _content()),
           ],
         ),
@@ -104,8 +131,10 @@ class _AppShellState extends State<AppShell> {
       drawer: Drawer(
         backgroundColor: AppColors.navy,
         child: _Sidebar(
+          role: _role,
           current: _section,
           onSelect: (s) => _select(s, fromDrawer: true),
+          onRole: _switchRole,
         ),
       ),
       body: _content(),
@@ -114,9 +143,16 @@ class _AppShellState extends State<AppShell> {
 }
 
 class _Sidebar extends StatelessWidget {
-  const _Sidebar({required this.current, required this.onSelect});
+  const _Sidebar({
+    required this.role,
+    required this.current,
+    required this.onSelect,
+    required this.onRole,
+  });
+  final Role role;
   final Section current;
   final ValueChanged<Section> onSelect;
+  final ValueChanged<Role> onRole;
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +165,7 @@ class _Sidebar extends StatelessWidget {
           children: [
             // Brand
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
               child: Row(
                 children: [
                   Container(
@@ -159,12 +195,51 @@ class _Sidebar extends StatelessWidget {
                 ],
               ),
             ),
+            // Role switch (Citizen / Staff)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF13294C),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Row(
+                  children: [
+                    _RoleBtn(
+                      label: 'Citizen',
+                      icon: Icons.person_outline_rounded,
+                      on: role == Role.citizen,
+                      onTap: () => onRole(Role.citizen),
+                    ),
+                    _RoleBtn(
+                      label: 'Staff',
+                      icon: Icons.badge_outlined,
+                      on: role == Role.staff,
+                      onTap: () => onRole(Role.staff),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // Section caption
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 2, 20, 8),
+              child: Text(
+                role == Role.citizen ? 'REPORT & TRACK' : 'OPERATIONS CONSOLE',
+                style: const TextStyle(
+                    color: Color(0xFF6E82A6),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8),
+              ),
+            ),
             // Nav
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 children: [
-                  for (final item in _navItems)
+                  for (final item in _navFor(role))
                     _NavTile(
                       item: item,
                       selected: item.section == current,
@@ -191,6 +266,42 @@ class _Sidebar extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleBtn extends StatelessWidget {
+  const _RoleBtn({required this.label, required this.icon, required this.on, required this.onTap});
+  final String label;
+  final IconData icon;
+  final bool on;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            color: on ? AppColors.brand : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 15, color: on ? AppColors.navy : const Color(0xFFAEBAD0)),
+              const SizedBox(width: 6),
+              Text(label,
+                  style: TextStyle(
+                      color: on ? AppColors.navy : const Color(0xFFD4DCEA),
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13)),
+            ],
+          ),
         ),
       ),
     );
