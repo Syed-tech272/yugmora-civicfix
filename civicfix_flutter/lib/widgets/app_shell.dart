@@ -213,12 +213,12 @@ class _NavTile extends StatelessWidget {
               children: [
                 Icon(item.icon,
                     size: 20,
-                    color: selected ? Colors.white : const Color(0xFFAEBAD0)),
+                    color: selected ? AppColors.navy : const Color(0xFFAEBAD0)),
                 const SizedBox(width: 12),
                 Text(
                   item.label,
                   style: TextStyle(
-                    color: selected ? Colors.white : const Color(0xFFD4DCEA),
+                    color: selected ? AppColors.navy : const Color(0xFFD4DCEA),
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     fontSize: 14.5,
                   ),

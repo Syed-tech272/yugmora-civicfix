@@ -147,7 +147,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                     '$_overdue overdue', 'Past their SLA window — resolve first.', 'Resolve now'),
                 _attnCard(Icons.person_add_alt_1_rounded, AppColors.attn,
                     '$_unassigned unassigned', 'Needs an owner to start the clock.', 'Assign now'),
-                _attnCard(Icons.schedule_rounded, AppColors.brand,
+                _attnCard(Icons.schedule_rounded, AppColors.brandDark,
                     '1 nearing SLA', 'Less than 25% of the SLA window left.', 'Review now'),
               ];
               if (c.maxWidth > 760) {
@@ -246,7 +246,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
     final items = _all.where((c) => c.priority == 'high' || c.status != 'resolved').take(5).toList();
     return _Panel(
       title: 'High-priority issues',
-      trailing: const Text('View all', style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w600, fontSize: 13)),
+      trailing: const Text('View all', style: TextStyle(color: AppColors.brandDark, fontWeight: FontWeight.w600, fontSize: 13)),
       child: Column(
         children: [
           for (final c in items) _priorityRow(c),
@@ -302,7 +302,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
     int cnt(String s) => _all.where((c) => c.status == s).length;
     return _Panel(
       title: 'Live map',
-      trailing: const Text('View full map', style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w600, fontSize: 13)),
+      trailing: const Text('View full map', style: TextStyle(color: AppColors.brandDark, fontWeight: FontWeight.w600, fontSize: 13)),
       child: Column(
         children: [
           ClipRRect(
@@ -351,7 +351,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
   Widget _recentTable() {
     return _Panel(
       title: 'Recent reports',
-      trailing: const Text('View all', style: TextStyle(color: AppColors.brand, fontWeight: FontWeight.w600, fontSize: 13)),
+      trailing: const Text('View all', style: TextStyle(color: AppColors.brandDark, fontWeight: FontWeight.w600, fontSize: 13)),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: DataTable(

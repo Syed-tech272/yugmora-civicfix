@@ -5,18 +5,18 @@ import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   // Brand
-  static const brand = Color(0xFF2563EB); // primary blue
-  static const brandDark = Color(0xFF1D4ED8);
+  static const brand = Color(0xFFF59E0B); // primary amber
+  static const brandDark = Color(0xFFB45309); // deep amber (buttons/links on white)
   static const navy = Color(0xFF0B1F3A); // sidebar
   static const navyHover = Color(0xFF13294C);
-  static const canvas = Color(0xFFF4F7FC); // content background
+  static const canvas = Color(0xFFFBF8F2); // warm content background
   static const surface = Color(0xFFFFFFFF);
-  static const line = Color(0xFFE5EBF2);
-  static const canvasDark = Color(0xFF0C1522);
-  static const surfaceDark = Color(0xFF15202E);
+  static const line = Color(0xFFECE7DD);
+  static const canvasDark = Color(0xFF17130C);
+  static const surfaceDark = Color(0xFF221C12);
 
   // Status
-  static const open = Color(0xFF2563EB); // blue
+  static const open = Color(0xFF475569); // slate
   static const inProgress = Color(0xFFF59E0B); // amber
   static const resolved = Color(0xFF16A34A); // green
   static const overdue = Color(0xFFDC2626); // red
@@ -125,7 +125,7 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.brand,
+          backgroundColor: AppColors.brandDark,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),

@@ -264,8 +264,8 @@ class _ReportScreenState extends State<ReportScreen> {
                 label: const Text('Use Current Location'),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 48),
-                  foregroundColor: AppColors.brand,
-                  side: const BorderSide(color: AppColors.brand),
+                  foregroundColor: AppColors.brandDark,
+                  side: const BorderSide(color: AppColors.brandDark),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
               ),
@@ -519,7 +519,7 @@ class _ReportScreenState extends State<ReportScreen> {
           Container(
             width: 30,
             height: 30,
-            decoration: const BoxDecoration(color: AppColors.brand, shape: BoxShape.circle),
+            decoration: const BoxDecoration(color: AppColors.brandDark, shape: BoxShape.circle),
             alignment: Alignment.center,
             child: Text('$n',
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
