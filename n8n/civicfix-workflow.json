@@ -44,7 +44,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// 1) Trust Gemini's one-word answer when the AI node succeeds.\nlet answer = '';\ntry { answer = $json?.candidates?.[0]?.content?.parts?.[0]?.text || ''; } catch (e) { answer = ''; }\nanswer = String(answer).toLowerCase().trim();\n\nconst b = ($('Webhook').first().json.body) || {};\nconst desc = String(b.description || '').toLowerCase();\n\nconst types = ['pothole', 'drainage', 'garbage', 'streetlight'];\nlet type = types.find(t => answer.includes(t)) || '';\n\n// 2) Safety net: if Gemini gave nothing usable, keyword-match the complaint text.\nif (!type) {\n  const kw = {\n    drainage: ['sewage', 'drain', 'waterlog', 'water log', 'flood', 'overflow', 'manhole'],\n    pothole: ['pothole', 'crater', 'road', 'speed breaker', 'asphalt', 'tar'],\n    garbage: ['garbage', 'trash', 'bin', 'waste', 'dump', 'litter', 'rubbish'],\n    streetlight: ['streetlight', 'street light', 'lamp', 'light pole', 'dark street'],\n  };\n  for (const t of types) {\n    if (kw[t].some(w => desc.includes(w))) { type = t; break; }\n  }\n}\nif (!type) type = 'other';\n\n// Route each type to its city department + field team.\nconst deptMap = { pothole: 'Roads', drainage: 'Drainage & Sewage', garbage: 'Garbage & Sanitation', streetlight: 'Streetlights', other: 'Roads' };\nconst teamMap = { pothole: 'Roads', drainage: 'Drainage', garbage: 'Sanitation', streetlight: 'Electricity', other: 'Roads' };\nconst department = deptMap[type];\nconst team = teamMap[type];\n\nconst affects = String(b.affects || 'street').toLowerCase();\nconst affectedPeople = affects === 'area' ? 800 : affects === 'me' ? 20 : 150;\nreturn [{ json: { id: b.id, type, team, department, affectedPeople, description: b.description, lat: b.lat, lng: b.lng } }];\n"
+        "jsCode": "// 1) Trust Gemini's one-word answer when the AI node succeeds.\nlet answer = '';\ntry { answer = $json?.candidates?.[0]?.content?.parts?.[0]?.text || ''; } catch (e) { answer = ''; }\nanswer = String(answer).toLowerCase().trim();\n\nconst b = ($('Webhook').first().json.body) || {};\nconst desc = String(b.description || '').toLowerCase();\n\nconst types = ['pothole', 'drainage', 'garbage', 'streetlight'];\nlet type = types.find(t => answer.includes(t)) || '';\n\n// 2) Safety net: if Gemini gave nothing usable, keyword-match the complaint text.\nif (!type) {\n  const kw = {\n    drainage: ['sewage', 'drain', 'waterlog', 'water log', 'flood', 'overflow', 'manhole'],\n    pothole: ['pothole', 'crater', 'road', 'speed breaker', 'asphalt', 'tar'],\n    garbage: ['garbage', 'trash', 'bin', 'waste', 'dump', 'litter', 'rubbish'],\n    streetlight: ['streetlight', 'street light', 'lamp', 'light pole', 'dark street'],\n  };\n  for (const t of types) {\n    if (kw[t].some(w => desc.includes(w))) { type = t; break; }\n  }\n}\nif (!type) type = 'other';\n\nconst deptMap = { pothole: 'Roads', drainage: 'Drainage & Sewage', garbage: 'Garbage & Sanitation', streetlight: 'Streetlights', other: 'Roads' };\nconst teamMap = { pothole: 'Roads', drainage: 'Drainage', garbage: 'Sanitation', streetlight: 'Electricity', other: 'Roads' };\nconst department = deptMap[type];\nconst team = teamMap[type];\n\nconst affects = String(b.affects || 'street').toLowerCase();\nconst affectedPeople = affects === 'area' ? 800 : affects === 'me' ? 20 : 150;\nreturn [{ json: { id: b.id, type, team, department, affectedPeople, description: b.description, lat: b.lat, lng: b.lng } }];\n"
       },
       "id": "997b5da4-954d-413a-a5fb-805ea15b93ae",
       "name": "Classify & Route",
@@ -81,14 +81,14 @@
     },
     {
       "parameters": {
-        "jsCode": "// Pull a short area name from Nominatim; if it failed, use 'Unknown'.\nlet area = 'Unknown';\ntry {\n  const a = $json.address || {};\n  area = a.suburb || a.city || a.town || a.village || a.county || a.state || 'Unknown';\n} catch (e) { area = 'Unknown'; }\n\nconst r = $('Classify & Route').first().json;\n\n// Risk-based triage score (0-100) - same formula the app previews.\n// severity by type + reach (people affected) + repeat reports (dedup) + overdue.\nconst sevMap = { drainage: 45, pothole: 45, streetlight: 25, garbage: 25, other: 10 };\nlet score = sevMap[r.type] ?? 10;\nscore += Math.min(25, Math.round((r.affectedPeople || 0) / 50));\nconst reports = Number(r.reportsCount || 1); // backend sets this after dedup merge\nscore += Math.min(20, reports * 4);\nscore = Math.max(0, Math.min(100, score));\nconst band = score >= 70 ? 'Critical' : score >= 45 ? 'High' : score >= 25 ? 'Medium' : 'Low';\n\nreturn [{ json: { id: r.id, type: r.type, team: r.team, department: r.department, area, affectedPeople: r.affectedPeople, riskScore: score, priority: band, status: 'routed' } }];\n"
+        "jsCode": "// Pull a short area name from Nominatim; if it failed, use 'Unknown'.\nlet area = 'Unknown';\ntry {\n  const a = $json.address || {};\n  area = a.suburb || a.city || a.town || a.village || a.county || a.state || 'Unknown';\n} catch (e) { area = 'Unknown'; }\n\nconst r = $('Classify & Route').first().json;\n\n// Risk-based triage score (0-100).\nconst sevMap = { drainage: 45, pothole: 45, streetlight: 25, garbage: 25, other: 10 };\nlet score = sevMap[r.type] ?? 10;\nscore += Math.min(25, Math.round((r.affectedPeople || 0) / 50));\nconst reports = Number(r.reportsCount || 1);\nscore += Math.min(20, reports * 4);\nscore = Math.max(0, Math.min(100, score));\nconst band = score >= 70 ? 'Critical' : score >= 45 ? 'High' : score >= 25 ? 'Medium' : 'Low';\n\nreturn [{ json: { id: r.id, type: r.type, team: r.team, department: r.department, area, affectedPeople: r.affectedPeople, riskScore: score, priority: band, status: 'routed' } }];\n"
       },
       "id": "1b13d668-c648-4233-aca5-c80b22bc39f0",
       "name": "Build Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        672,
+        688,
         -64
       ]
     },
@@ -103,9 +103,95 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        896,
-        -64
+        912,
+        -192
       ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn the complaint into a Google Maps link + department & citizen emails.\nconst r = $('Build Response').first().json;\nconst b = ($('Webhook').first().json.body) || {};\nconst lat = b.lat, lng = b.lng;\n\n// geotag -> clickable Google Maps link\nconst mapLink = 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lng;\n\n// target response time by priority\nconst etaMap = { Critical: '30 minutes', High: '45 minutes', Medium: '2 hours', Low: '24 hours' };\nconst eta = etaMap[r.priority] || '24 hours';\n\n// EDIT these to the real department inboxes before the live demo:\nconst DEPT_EMAILS = {\n  'Roads': 'roads.team@civicfix.example',\n  'Drainage & Sewage': 'drainage.team@civicfix.example',\n  'Garbage & Sanitation': 'sanitation.team@civicfix.example',\n  'Streetlights': 'electrical.team@civicfix.example'\n};\nconst deptEmail = DEPT_EMAILS[r.department] || 'ops@civicfix.example';\nconst citizenEmail = String(b.email || '').trim();\nconst reports = Number(r.reportsCount || b.reportsCount || 1);\n\nconst deptSubject = '[CivicFix] ' + r.priority + ' - ' + r.type + ' - ' + r.area + ' (#' + r.id + ')';\nconst deptBody = [\n  'New civic complaint routed to ' + r.department + '.',\n  '',\n  'Reference: #' + r.id,\n  'Type: ' + r.type,\n  'Priority: ' + r.priority + ' (risk score ' + r.riskScore + ')',\n  'Area: ' + r.area,\n  'People affected (est.): ' + r.affectedPeople,\n  'Citizen reports merged: ' + reports,\n  '',\n  'Description:',\n  (b.description || ''),\n  '',\n  'Open location in Google Maps: ' + mapLink,\n  'Coordinates: ' + lat + ', ' + lng,\n  '',\n  'Target response time: ' + eta + '.',\n  'Please dispatch a team and update the status in the CivicFix console.'\n].join('\\n');\n\nconst citizenSubject = 'CivicFix: complaint received (#' + r.id + ')';\nconst citizenBody = [\n  'Thank you for reporting an issue with CivicFix.',\n  '',\n  'Your complaint (#' + r.id + ') has been received and routed to the ' + r.department + ' department as ' + r.priority + ' priority.',\n  '',\n  'Location: ' + mapLink,\n  '',\n  'Our team aims to reach the spot within ' + eta + '. We will email you again when the status changes.',\n  '',\n  '- CivicFix'\n].join('\\n');\n\nreturn [{ json: Object.assign({}, r, { mapLink, eta, deptEmail, citizenEmail, hasCitizenEmail: citizenEmail.length > 0, deptSubject, deptBody, citizenSubject, citizenBody }) }];\n"
+      },
+      "id": "a1111111-0000-0000-0000-000000000001",
+      "name": "Build Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        912,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "civicfix@example.com",
+        "toEmail": "={{ $json.deptEmail }}",
+        "subject": "={{ $json.deptSubject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.deptBody }}",
+        "options": {}
+      },
+      "id": "a1111111-0000-0000-0000-000000000002",
+      "name": "Email Department",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        -40
+      ],
+      "credentials": {},
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{ $json.hasCitizenEmail }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1111111-0000-0000-0000-000000000003",
+      "name": "Has Citizen Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "civicfix@example.com",
+        "toEmail": "={{ $json.citizenEmail }}",
+        "subject": "={{ $json.citizenSubject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.citizenBody }}",
+        "options": {}
+      },
+      "id": "a1111111-0000-0000-0000-000000000004",
+      "name": "Email Citizen",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        160
+      ],
+      "credentials": {},
+      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -160,8 +246,41 @@
             "node": "Respond",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Build Emails",
+            "type": "main",
+            "index": 0
           }
         ]
+      ]
+    },
+    "Build Emails": {
+      "main": [
+        [
+          {
+            "node": "Email Department",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has Citizen Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Citizen Email?": {
+      "main": [
+        [
+          {
+            "node": "Email Citizen",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
       ]
     }
   },
