@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CivicFix Pitch Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0B1F3A; --navy2:#0E2749; --amber:#F7A823; --amber-soft:#FFC661;
+    --ink:#EAF0F8; --muted:#9FB2CC; --line:rgba(255,255,255,.12);
+    --green:#35C27A; --red:#F2675A; --blue:#5B9BFF; --purple:#B18CFF;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:var(--navy); color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    overflow:hidden;
+  }
+  h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;margin:0;}
+
+  .stage{position:relative;height:100vh;width:100vw;}
+  .slide{
+    position:absolute;inset:0;display:none;
+    padding:min(6vh,54px) min(7vw,80px);
+    flex-direction:column;
+    background:radial-gradient(1200px 600px at 80% -10%, var(--navy2), var(--navy));
+  }
+  .slide.active{display:flex;animation:fade .45s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+  @media (prefers-reduced-motion:reduce){.slide.active{animation:none;}}
+
+  .eyebrow{color:var(--amber);font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+    font-size:clamp(11px,1.5vw,14px);}
+  .slide h2{font-size:clamp(26px,4.2vw,46px);font-weight:800;line-height:1.08;margin-top:10px;}
+  .slide .lead{color:var(--muted);font-size:clamp(15px,2vw,21px);margin-top:12px;max-width:60ch;}
+  .num{position:absolute;right:34px;bottom:22px;color:var(--muted);font-size:13px;
+    font-variant-numeric:tabular-nums;}
+  .brandmark{display:flex;align-items:center;gap:12px;}
+  .logo{width:46px;height:46px;border-radius:12px;background:var(--amber);
+    display:flex;align-items:center;justify-content:center;font-size:24px;}
+
+  .fill{flex:1;display:flex;flex-direction:column;justify-content:center;}
+  .center{align-items:flex-start;justify-content:center;}
+
+  /* lists / cards */
+  ul.big{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:14px;max-width:70ch;}
+  ul.big li{position:relative;padding-left:34px;font-size:clamp(15px,1.9vw,20px);line-height:1.45;}
+  ul.big li::before{content:"";position:absolute;left:4px;top:.55em;width:12px;height:12px;
+    border-radius:3px;background:var(--amber);}
+  ul.big li b{color:#fff;}
+
+  .grid{display:grid;gap:16px;margin-top:22px;}
+  .cols-2{grid-template-columns:1fr 1fr;}
+  .cols-3{grid-template-columns:repeat(3,1fr);}
+  .cols-4{grid-template-columns:repeat(4,1fr);}
+  @media (max-width:860px){.cols-3,.cols-4{grid-template-columns:1fr 1fr;}.cols-2{grid-template-columns:1fr;}}
+  .card{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;
+    padding:18px 18px;}
+  .card .ic{font-size:24px;}
+  .card h3{font-size:clamp(15px,1.8vw,19px);margin:10px 0 4px;}
+  .card p{color:var(--muted);font-size:clamp(12.5px,1.5vw,15px);margin:0;line-height:1.4;}
+  .pill{display:inline-block;background:rgba(247,168,35,.16);color:var(--amber-soft);
+    border:1px solid rgba(247,168,35,.4);border-radius:999px;padding:6px 14px;
+    font-weight:600;font-size:clamp(12px,1.5vw,14px);margin-top:4px;}
+
+  /* step flow (how it works) */
+  .flow{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px;align-items:stretch;}
+  .step{flex:1 1 160px;background:rgba(255,255,255,.05);border:1px solid var(--line);
+    border-radius:16px;padding:16px;}
+  .step .n{width:30px;height:30px;border-radius:50%;background:var(--amber);color:var(--navy);
+    font-weight:800;display:flex;align-items:center;justify-content:center;}
+  .step h3{margin:10px 0 4px;font-size:16px;}
+  .step p{color:var(--muted);font-size:13px;margin:0;line-height:1.4;}
+  .arrow{display:flex;align-items:center;color:var(--amber);font-size:22px;}
+  @media (max-width:860px){.arrow{display:none;}}
+
+  /* comparison table */
+  table.cmp{width:100%;border-collapse:collapse;margin-top:20px;font-size:clamp(13px,1.7vw,18px);}
+  table.cmp th,table.cmp td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);}
+  table.cmp thead th{color:var(--muted);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.5px;}
+  table.cmp td.ghmc{color:var(--muted);}
+  table.cmp td.us{color:#fff;font-weight:600;}
+  table.cmp .tick{color:var(--green);}
+  table.cmp tbody tr:last-child td{border-bottom:none;}
+  .colhead-us{color:var(--amber);font-weight:800;}
+
+  /* status bar */
+  .statusbar{height:16px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden;
+    margin-top:24px;max-width:560px;}
+  .statusbar i{display:block;height:100%;width:70%;background:linear-gradient(90deg,var(--amber),var(--amber-soft));}
+
+  /* architecture svg */
+  .archwrap{margin-top:14px;flex:1;display:flex;align-items:center;}
+  svg.arch{width:100%;height:auto;max-height:62vh;color:var(--ink);}
+
+  /* controls */
+  .ctrl{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+    display:flex;gap:8px;align-items:center;z-index:20;
+    background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:999px;padding:6px 8px;
+    backdrop-filter:blur(6px);}
+  .ctrl button{background:transparent;border:none;color:var(--ink);cursor:pointer;
+    font-size:18px;width:34px;height:34px;border-radius:50%;}
+  .ctrl button:hover{background:rgba(255,255,255,.12);}
+  .ctrl .count{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;padding:0 6px;}
+  .progress{position:fixed;top:0;left:0;height:3px;background:var(--amber);z-index:20;transition:width .3s;}
+  .hint{position:fixed;bottom:60px;left:50%;transform:translateX(-50%);color:var(--muted);
+    font-size:12px;z-index:20;opacity:.7;}
+  .team{color:var(--muted);font-size:clamp(13px,1.6vw,16px);margin-top:26px;}
+  .team b{color:#fff;}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<div class="stage" id="stage">
+
+  <!-- 1 TITLE -->
+  <section class="slide active">
+    <div class="fill center">
+      <div class="brandmark"><div class="logo">🏙️</div>
+        <div><div class="eyebrow">Yugmora 2026 · Domain: AI</div></div></div>
+      <h2 style="margin-top:22px;">CivicFix</h2>
+      <div class="lead">An AI-powered city complaint router. Every complaint — sorted and sent to the right team, automatically.</div>
+      <span class="pill" style="margin-top:20px;">Problem Statement 1 · City complaint router</span>
+      <div class="team">Team <b>AI Avengers</b> · Syed · Anas · Nazeer · Ibrahim</div>
+    </div>
+    <div class="num">01</div>
+  </section>
+
+  <!-- 2 PROBLEM -->
+  <section class="slide">
+    <div class="eyebrow">The problem</div>
+    <h2>Complaints are raised — then lost</h2>
+    <div class="fill">
+      <ul class="big">
+        <li><b>Wrong desk</b> — a pothole complaint lands with the garbage team, not roads.</li>
+        <li><b>No response</b> — many complaints are never acknowledged or acted on.</li>
+        <li><b>No tracking</b> — the citizen never knows if anyone saw it or fixed it.</li>
+        <li><b>No accountability</b> — staff have no live view of what is pending or overdue.</li>
+      </ul>
+      <div class="lead" style="margin-top:22px;">Even Hyderabad's own app (MyGHMC / MyCURE) makes the
+        <b style="color:#fff;">citizen pick the department</b> — and complaints are widely reported as
+        “closed on paper.” The problem is real.</div>
+    </div>
+    <div class="num">02</div>
+  </section>
+
+  <!-- 3 SOLUTION -->
+  <section class="slide">
+    <div class="eyebrow">Our solution</div>
+    <h2>Report → Classify → Route → Resolve</h2>
+    <div class="fill">
+      <div class="flow">
+        <div class="step"><div class="n">1</div><h3>Report</h3><p>Citizen adds a photo, location and short description in the app.</p></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">2</div><h3>Classify</h3><p>n8n sends the text to Gemini AI → pothole / garbage / streetlight.</p></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">3</div><h3>Route</h3><p>Auto-assigned to the right team + area, saved in the database.</p></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="n">4</div><h3>Resolve</h3><p>Staff dashboard updates live; overdue ones auto-escalate.</p></div>
+      </div>
+      <div class="lead" style="margin-top:26px;">The citizen never picks a department — <b style="color:#fff;">the AI does the routing</b>.</div>
+    </div>
+    <div class="num">03</div>
+  </section>
+
+  <!-- 4 ARCHITECTURE -->
+  <section class="slide">
+    <div class="eyebrow">How it is built</div>
+    <h2>Architecture — one clean loop</h2>
+    <div class="archwrap">
+      <svg class="arch" viewBox="0 0 1000 420" role="img" aria-label="CivicFix architecture: the Flutter citizen app submits a complaint to the Serverpod backend, which saves it to Postgres and sends it to the n8n workflow; n8n asks Gemini to classify it, then calls the backend to route it; the staff dashboard reads the backend live. OpenStreetMap provides maps.">
+        <defs>
+          <marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L8,3 L0,6 Z" fill="currentColor"/>
+          </marker>
+          <marker id="aha" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L8,3 L0,6 Z" fill="#F7A823"/>
+          </marker>
+        </defs>
+
+        <!-- Citizen app -->
+        <g>
+          <rect x="20" y="150" width="180" height="110" rx="14" fill="rgba(255,255,255,.05)" stroke="currentColor" stroke-opacity=".3"/>
+          <text x="110" y="188" text-anchor="middle" font-size="22">📱</text>
+          <text x="110" y="216" text-anchor="middle" fill="#EAF0F8" font-size="16" font-weight="700" font-family="Inter">Citizen App</text>
+          <text x="110" y="236" text-anchor="middle" fill="#9FB2CC" font-size="12.5" font-family="Inter">Flutter · photo + GPS</text>
+        </g>
+
+        <!-- Backend -->
+        <g>
+          <rect x="310" y="150" width="190" height="110" rx="14" fill="rgba(91,155,255,.1)" stroke="#5B9BFF" stroke-opacity=".6"/>
+          <text x="405" y="186" text-anchor="middle" font-size="20">🗄️</text>
+          <text x="405" y="214" text-anchor="middle" fill="#EAF0F8" font-size="16" font-weight="700" font-family="Inter">Serverpod API</text>
+          <text x="405" y="234" text-anchor="middle" fill="#9FB2CC" font-size="12.5" font-family="Inter">+ Postgres · on Cloud</text>
+        </g>
+
+        <!-- n8n -->
+        <g>
+          <rect x="620" y="60" width="180" height="110" rx="14" fill="rgba(247,168,35,.12)" stroke="#F7A823" stroke-opacity=".7"/>
+          <text x="710" y="96" text-anchor="middle" font-size="20">⚙️</text>
+          <text x="710" y="124" text-anchor="middle" fill="#fff" font-size="16" font-weight="700" font-family="Inter">n8n Workflow</text>
+          <text x="710" y="144" text-anchor="middle" fill="#FFC661" font-size="12.5" font-family="Inter">the AI brain</text>
+        </g>
+
+        <!-- Gemini -->
+        <g>
+          <rect x="820" y="230" width="160" height="96" rx="14" fill="rgba(177,140,255,.12)" stroke="#B18CFF" stroke-opacity=".7"/>
+          <text x="900" y="266" text-anchor="middle" font-size="18">🤖</text>
+          <text x="900" y="292" text-anchor="middle" fill="#EAF0F8" font-size="15" font-weight="700" font-family="Inter">Gemini AI</text>
+          <text x="900" y="310" text-anchor="middle" fill="#9FB2CC" font-size="12" font-family="Inter">classify</text>
+        </g>
+
+        <!-- Dashboard -->
+        <g>
+          <rect x="310" y="300" width="190" height="100" rx="14" fill="rgba(53,194,122,.1)" stroke="#35C27A" stroke-opacity=".6"/>
+          <text x="405" y="334" text-anchor="middle" font-size="18">📊</text>
+          <text x="405" y="360" text-anchor="middle" fill="#EAF0F8" font-size="15" font-weight="700" font-family="Inter">Staff Dashboard</text>
+          <text x="405" y="378" text-anchor="middle" fill="#9FB2CC" font-size="12" font-family="Inter">live map + alerts</text>
+        </g>
+
+        <!-- arrows -->
+        <!-- app -> backend -->
+        <line x1="200" y1="205" x2="305" y2="205" stroke="currentColor" stroke-width="2" marker-end="url(#ah)"/>
+        <text x="252" y="196" text-anchor="middle" fill="#9FB2CC" font-size="11.5" font-family="Inter">submit</text>
+        <!-- backend -> n8n -->
+        <line x1="500" y1="180" x2="616" y2="130" stroke="#F7A823" stroke-width="2" marker-end="url(#aha)"/>
+        <text x="560" y="140" text-anchor="middle" fill="#FFC661" font-size="11.5" font-family="Inter">POST complaint</text>
+        <!-- n8n -> gemini -->
+        <line x1="760" y1="170" x2="840" y2="226" stroke="#B18CFF" stroke-width="2" marker-end="url(#ah)" color="#B18CFF"/>
+        <text x="828" y="200" text-anchor="middle" fill="#B18CFF" font-size="11.5" font-family="Inter">ask AI</text>
+        <!-- gemini -> n8n (type) -->
+        <line x1="862" y1="230" x2="742" y2="172" stroke="#B18CFF" stroke-width="1.6" stroke-dasharray="4 4" marker-end="url(#ah)" color="#B18CFF"/>
+        <!-- n8n -> backend (applyRouting) -->
+        <line x1="650" y1="170" x2="470" y2="146" stroke="#F7A823" stroke-width="2" marker-end="url(#aha)"/>
+        <text x="560" y="175" text-anchor="middle" fill="#FFC661" font-size="11.5" font-family="Inter">route to team</text>
+        <!-- backend -> dashboard -->
+        <line x1="405" y1="260" x2="405" y2="296" stroke="#35C27A" stroke-width="2" marker-end="url(#ah)" color="#35C27A"/>
+        <text x="448" y="283" text-anchor="middle" fill="#35C27A" font-size="11.5" font-family="Inter">live</text>
+      </svg>
+    </div>
+    <div class="num">04</div>
+  </section>
+
+  <!-- 5 n8n brain -->
+  <section class="slide">
+    <div class="eyebrow">The core logic</div>
+    <h2>n8n is the brain — not a notification</h2>
+    <div class="fill">
+      <ul class="big">
+        <li><b>Trigger</b> — a new complaint arrives from the backend.</li>
+        <li><b>AI step</b> — Gemini reads the description and returns the type.</li>
+        <li><b>Decision</b> — a rule maps the type to the correct team and area.</li>
+        <li><b>Action</b> — it calls the backend to save the routing and mark it “routed.”</li>
+        <li><b>Error handling</b> — if the AI step fails, it falls back safely and logs it.</li>
+        <li><b>Human-in-the-loop</b> — risky or unclear cases are flagged for a person.</li>
+      </ul>
+    </div>
+    <div class="num">05</div>
+  </section>
+
+  <!-- 6 TECH STACK -->
+  <section class="slide">
+    <div class="eyebrow">Tools &amp; tech — all free</div>
+    <h2>Three tools working as one system</h2>
+    <div class="fill">
+      <div class="grid cols-3">
+        <div class="card"><div class="ic">📱</div><h3>Flutter</h3><p>The face — citizen app + staff dashboard + hotspot map.</p></div>
+        <div class="card"><div class="ic">🗄️</div><h3>Serverpod + Postgres</h3><p>The backbone — Dart backend + database, live on Serverpod Cloud.</p></div>
+        <div class="card"><div class="ic">⚙️</div><h3>n8n</h3><p>The AI brain — classify, route, error handling, escalation.</p></div>
+      </div>
+      <div class="grid cols-3" style="margin-top:16px;">
+        <div class="card"><div class="ic">🤖</div><h3>Google Gemini</h3><p>Free tier — classifies each complaint by type.</p></div>
+        <div class="card"><div class="ic">🗺️</div><h3>OpenStreetMap</h3><p>Free maps &amp; location — no API key, no credit card.</p></div>
+        <div class="card"><div class="ic">🔔</div><h3>Alerts</h3><p>Telegram / email for escalations — free.</p></div>
+      </div>
+      <span class="pill" style="margin-top:20px;">100% free · no credit card · synthetic data only</span>
+    </div>
+    <div class="num">06</div>
+  </section>
+
+  <!-- 7 WHY NOT GHMC -->
+  <section class="slide">
+    <div class="eyebrow">Why not just GHMC?</div>
+    <h2>GHMC proves the problem. We fix the gap.</h2>
+    <div class="fill">
+      <table class="cmp">
+        <thead><tr><th>&nbsp;</th><th>GHMC app (MyGHMC / MyCURE)</th><th class="colhead-us">CivicFix</th></tr></thead>
+        <tbody>
+          <tr><td>Who sorts the complaint?</td><td class="ghmc">The citizen picks the department</td><td class="us"><span class="tick">✓</span> AI sorts &amp; routes it</td></tr>
+          <tr><td>Accountability</td><td class="ghmc">Often “closed on paper,” no live view</td><td class="us"><span class="tick">✓</span> Live dashboard, overdue + auto-escalate</td></tr>
+          <tr><td>Reusable?</td><td class="ghmc">Built for one city only</td><td class="us"><span class="tick">✓</span> A routing engine any city can plug in</td></tr>
+          <tr><td>Automation</td><td class="ghmc">Manual, behind the scenes</td><td class="us"><span class="tick">✓</span> Open n8n workflow — easy to extend</td></tr>
+        </tbody>
+      </table>
+      <div class="lead" style="margin-top:18px;">We are the <b style="color:#fff;">smart-routing + accountability layer</b> that makes a system like GHMC's actually deliver.</div>
+    </div>
+    <div class="num">07</div>
+  </section>
+
+  <!-- 8 STATUS -->
+  <section class="slide">
+    <div class="eyebrow">Where we are</div>
+    <h2>~70% complete — and already on the cloud</h2>
+    <div class="fill">
+      <div class="statusbar"><i></i></div>
+      <div class="grid cols-2" style="margin-top:22px;">
+        <div class="card"><h3 style="color:var(--green);">✓ Done</h3>
+          <p>Citizen app &amp; staff dashboard built · backend live on Serverpod Cloud · AI routing workflow built &amp; tested end-to-end.</p></div>
+        <div class="card"><h3 style="color:var(--amber);">◷ Remaining</h3>
+          <p>Connect the live submit button through n8n to the backend, and show the first real complaint on the dashboard.</p></div>
+      </div>
+    </div>
+    <div class="num">08</div>
+  </section>
+
+  <!-- 9 CLOSING -->
+  <section class="slide">
+    <div class="fill center">
+      <div class="eyebrow">Demo &amp; thank you</div>
+      <h2 style="margin-top:14px;">Submit a pothole → watch it<br>auto-route and appear live.</h2>
+      <div class="lead">Real AI routing, a live staff dashboard, and the whole system already on the cloud — built fully free.</div>
+      <div class="team" style="margin-top:28px;">Team <b>AI Avengers</b> · CivicFix · Yugmora 2026<br>
+        <span style="color:var(--muted);">Live: civicfix.serverpod.space · GitHub: Syed-tech272/yugmora-civicfix</span></div>
+    </div>
+    <div class="num">09</div>
+  </section>
+
+</div>
+
+<div class="hint" id="hint">Use ← → or Space · press F for full screen</div>
+<div class="ctrl">
+  <button onclick="go(-1)" aria-label="Previous">‹</button>
+  <span class="count" id="count">1 / 9</span>
+  <button onclick="go(1)" aria-label="Next">›</button>
+  <button onclick="fs()" aria-label="Full screen">⤢</button>
+</div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=0;
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    document.getElementById('count').textContent=(i+1)+' / '+slides.length;
+    document.getElementById('prog').style.width=((i+1)/slides.length*100)+'%';
+    const h=document.getElementById('hint'); if(i>0)h.style.display='none';
+  }
+  function go(d){show(i+d);}
+  function fs(){ if(!document.fullscreenElement){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();} else {document.exitFullscreen&&document.exitFullscreen();} }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();go(1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(-1);}
+    else if(e.key.toLowerCase()==='f'){fs();}
+    else if(e.key==='Home'){show(0);} else if(e.key==='End'){show(slides.length-1);}
+  });
+  // click right/left half to navigate
+  document.getElementById('stage').addEventListener('click',e=>{
+    if(e.target.closest('a,button'))return;
+    (e.clientX > window.innerWidth/2)?go(1):go(-1);
+  });
+  show(0);
+</script>
+</body>
+</html>
