@@ -399,6 +399,16 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String>(),
               nullable: false,
             ),
+            'honeypot': _is.ParameterDescription(
+              name: 'honeypot',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'formAgeMs': _is.ParameterDescription(
+              name: 'formAgeMs',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
           },
           call:
               (
@@ -415,6 +425,8 @@ class Endpoints extends _is.EndpointDispatch {
                     photoUrl: params['photoUrl'],
                     deviceId: params['deviceId'],
                     email: params['email'],
+                    honeypot: params['honeypot'],
+                    formAgeMs: params['formAgeMs'],
                   ),
         ),
         'listComplaints': _is.MethodConnector(

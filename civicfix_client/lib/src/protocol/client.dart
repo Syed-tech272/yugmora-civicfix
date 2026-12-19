@@ -373,6 +373,8 @@ class EndpointComplaint extends _isc.EndpointRef {
     String? photoUrl,
     required String deviceId,
     required String email,
+    required String honeypot,
+    required int formAgeMs,
   }) => caller.callServerEndpoint<_ira1suih.Complaint>(
     'complaint',
     'submitComplaint',
@@ -385,6 +387,8 @@ class EndpointComplaint extends _isc.EndpointRef {
       'photoUrl': photoUrl,
       'deviceId': deviceId,
       'email': email,
+      'honeypot': honeypot,
+      'formAgeMs': formAgeMs,
     },
   );
 

@@ -660,6 +660,8 @@ class _ComplaintEndpoint {
     String? photoUrl,
     required String deviceId,
     required String email,
+    required String honeypot,
+    required int formAgeMs,
   }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -681,6 +683,8 @@ class _ComplaintEndpoint {
             'photoUrl': photoUrl,
             'deviceId': deviceId,
             'email': email,
+            'honeypot': honeypot,
+            'formAgeMs': formAgeMs,
           }),
           serializationManager: _serializationManager,
         );

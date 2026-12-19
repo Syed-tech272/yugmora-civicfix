@@ -16,6 +16,7 @@ class ComplaintEndpoint extends Endpoint {
   // path and the downstream AI call from spam.
   // ---------------------------------------------------------------------------
   static final Map<String, List<DateTime>> _hits = {};
+  static final Map<String, List<DateTime>> _ipHits = {};
 
   bool _rateLimited(String deviceId) {
     final key = deviceId.trim().isEmpty ? '_anon' : deviceId.trim();
@@ -26,6 +27,45 @@ class ComplaintEndpoint extends Endpoint {
     if (list.length >= cap) return true;
     list.add(now);
     return false;
+  }
+
+  // Security layer 1b — IP-based flood guard. A script that rotates the
+  // device id still shares one IP, so this catches it. 20 req/min per IP.
+  bool _ipFlooded(String ip) {
+    if (ip.isEmpty) return false; // unknown IP: fall back to the device limiter
+    final now = DateTime.now();
+    final list = _ipHits.putIfAbsent(ip, () => <DateTime>[]);
+    list.removeWhere((t) => now.difference(t) > const Duration(minutes: 1));
+    if (list.length >= 20) return true;
+    list.add(now);
+    return false;
+  }
+
+  // Best-effort client IP (honours X-Forwarded-For behind the cloud LB).
+  // Defensive: never throws, returns '' if it can't be read.
+  String _clientIp(Session session) {
+    try {
+      final req = (session as dynamic).httpRequest;
+      if (req != null) {
+        final xff = req.headers.value('x-forwarded-for');
+        if (xff is String && xff.isNotEmpty) return xff.split(',').first.trim();
+        final addr = req.connectionInfo?.remoteAddress?.address;
+        if (addr is String && addr.isNotEmpty) return addr;
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  // Security layer 1c — bot protection (no paid service / CAPTCHA needed).
+  // honeypot: a hidden field humans never fill; any value = a bot.
+  // formAgeMs: how long the form was open before submit; near-instant = a bot.
+  void _botGuard(String honeypot, int formAgeMs) {
+    if (honeypot.trim().isNotEmpty) {
+      throw Exception('Rejected: automated submission detected.');
+    }
+    if (formAgeMs > 0 && formAgeMs < 1500) {
+      throw Exception('Rejected: submitted too fast to be a person.');
+    }
   }
 
   // Department + field team per issue type (mirrors the app and n8n).
@@ -83,8 +123,19 @@ class ComplaintEndpoint extends Endpoint {
     String? photoUrl,
     String deviceId = '',
     String email = '',
+    String honeypot = '',
+    int formAgeMs = 0,
   }) async {
-    // Security layer 1: throttle.
+    // Security layer 1c: bot protection (honeypot + submit timing).
+    _botGuard(honeypot, formAgeMs);
+
+    // Security layer 1b: per-IP flood guard (beats device-id rotation).
+    if (_ipFlooded(_clientIp(session))) {
+      throw Exception(
+          'Too many reports from this network. Please wait a minute and try again.');
+    }
+
+    // Security layer 1: per-device throttle.
     if (_rateLimited(deviceId)) {
       throw Exception(
           'Too many reports in a short time. Please wait a minute and try again.');
