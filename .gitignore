@@ -1,0 +1,16 @@
+# secrets — never commit
+.env
+.env.*
+credentials*
+*secret*
+# dart / flutter
+.dart_tool/
+build/
+.flutter-plugins*
+.packages
+# node / n8n
+node_modules/
+*.log
+# os
+.DS_Store
+Thumbs.db
