@@ -1,0 +1,8 @@
+### Thrown by ComplaintEndpoint.submitComplaint when a request is refused.
+### Serializable so the client sees the real reason + a friendly message
+### instead of an opaque HTTP 500. `reason` is a stable machine code; `message`
+### is safe to show a citizen.
+exception: SubmitError
+fields:
+  message: String
+  reason: String

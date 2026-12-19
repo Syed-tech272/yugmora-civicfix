@@ -13,6 +13,7 @@ import '../services/voice_input.dart';
 import '../services/camera_capture.dart';
 import '../data/complaint_store.dart';
 import '../client.dart';
+import 'package:civicfix_client/civicfix_client.dart' show SubmitError;
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key, this.onGoToOverview});
@@ -44,6 +45,8 @@ class _ReportScreenState extends State<ReportScreen> {
   Uint8List? _photo;
   bool _confirm = false;
   bool _gettingLoc = false;
+  bool _submitting = false;
+  final DateTime _openedAt = DateTime.now();
   String? _error;
   String? _success;
 
@@ -215,7 +218,8 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_submitting) return;
     if (_photo == null) {
       setState(() => _error = 'Please take a live photo of the issue first.');
       return;
@@ -252,16 +256,27 @@ class _ReportScreenState extends State<ReportScreen> {
     final ref = 'CFX-${DateTime.now().millisecondsSinceEpoch % 100000}';
 
     // Persist to the backend (stores in Postgres + triggers the n8n AI/email
-    // workflow), then show it on the staff side. Runs in the background so the
-    // citizen's confirmation is instant.
-    _sendToBackend(email);
+    // workflow). We await it so a rejected submission (bot guard, rate limit,
+    // bad input) shows the real reason instead of a false "submitted".
+    setState(() => _submitting = true);
+    final rejection = await _sendToBackend(email);
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (rejection != null) {
+      setState(() => _error = rejection);
+      return;
+    }
     _showSubmitted(ref: ref, eta: eta, email: email);
   }
 
   // Send to Serverpod. On success the saved complaint is added to the shared
   // store (so it shows on the staff board on every device via polling). If the
   // backend is cold, fall back to a local copy so the demo still shows it.
-  Future<void> _sendToBackend(String email) async {
+  // Returns null on success. Returns a message string if the server REJECTED
+  // the submission (bot guard, rate limit, bad input) so the UI can show it.
+  // A cold backend / network error is not a rejection: we fall back to a local
+  // copy so the demo still works, and return null.
+  Future<String?> _sendToBackend(String email) async {
     try {
       final saved = await client.complaint.submitComplaint(
         _desc.text.trim(),
@@ -273,9 +288,12 @@ class _ReportScreenState extends State<ReportScreen> {
         deviceId: 'citizen-web',
         email: email,
         honeypot: '',
-        formAgeMs: 4000,
+        formAgeMs: _formAgeMs(),
       );
       ComplaintStore.instance.addApi(saved);
+      return null;
+    } on SubmitError catch (e) {
+      return e.message;
     } catch (_) {
       ComplaintStore.instance.addReport(
         title: _desc.text.trim(),
@@ -286,8 +304,13 @@ class _ReportScreenState extends State<ReportScreen> {
         riskScore: _riskScore,
         affectedPeople: _affectedPeople,
       );
+      return null;
     }
   }
+
+  // Milliseconds the form has been open — fed to the server's bot guard.
+  int _formAgeMs() =>
+      DateTime.now().difference(_openedAt).inMilliseconds.clamp(0, 600000);
 
   String _join(String a, String b) {
     final x = a.trim(), y = b.trim();

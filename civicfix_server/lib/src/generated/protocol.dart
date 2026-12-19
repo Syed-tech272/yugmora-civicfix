@@ -20,8 +20,10 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
 import 'complaint.dart' as _icywt77n;
 import 'greetings/greeting.dart' as _izw8z7ou;
+import 'submit_error.dart' as _in35jsfi;
 export 'complaint.dart';
 export 'greetings/greeting.dart';
+export 'submit_error.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
     implements _is.DatabaseProtocolDeserializationProvider {
@@ -38,8 +40,10 @@ class Protocol extends _is.DatabaseSerializationManager
         types: const [
           _is.getType<_icywt77n.Complaint>,
           _is.getType<_izw8z7ou.Greeting>,
+          _is.getType<_in35jsfi.SubmitError>,
           _is.getType<_icywt77n.Complaint?>,
           _is.getType<_izw8z7ou.Greeting?>,
+          _is.getType<_in35jsfi.SubmitError?>,
           _is.getType<List<_ir0uq2z6.Complaint>>,
         ],
         modules: const [
@@ -50,6 +54,7 @@ class Protocol extends _is.DatabaseSerializationManager
         classNames: const [
           'Complaint',
           'Greeting',
+          'SubmitError',
         ],
       );
 
@@ -228,11 +233,17 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _izw8z7ou.Greeting) {
       return _izw8z7ou.Greeting.fromJson(data) as T;
     }
+    if (t == _in35jsfi.SubmitError) {
+      return _in35jsfi.SubmitError.fromJson(data) as T;
+    }
     if (t == _is.getType<_icywt77n.Complaint?>()) {
       return (data != null ? _icywt77n.Complaint.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_izw8z7ou.Greeting?>()) {
       return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_in35jsfi.SubmitError?>()) {
+      return (data != null ? _in35jsfi.SubmitError.fromJson(data) : null) as T;
     }
     if (t == List<_ir0uq2z6.Complaint>) {
       return (data as List)
@@ -257,6 +268,7 @@ class Protocol extends _is.DatabaseSerializationManager
     return switch (type) {
       _icywt77n.Complaint => 'Complaint',
       _izw8z7ou.Greeting => 'Greeting',
+      _in35jsfi.SubmitError => 'SubmitError',
       _ => null,
     };
   }
@@ -275,6 +287,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'Complaint';
       case _izw8z7ou.Greeting():
         return 'Greeting';
+      case _in35jsfi.SubmitError():
+        return 'SubmitError';
     }
     className = _iais.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -306,6 +320,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'Greeting') {
       return deserialize<_izw8z7ou.Greeting>(data['data']);
+    }
+    if (dataClassName == 'SubmitError') {
+      return deserialize<_in35jsfi.SubmitError>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iais.Protocol().deserializeByClassName({

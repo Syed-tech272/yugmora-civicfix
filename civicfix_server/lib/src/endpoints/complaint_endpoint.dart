@@ -61,10 +61,16 @@ class ComplaintEndpoint extends Endpoint {
   // formAgeMs: how long the form was open before submit; near-instant = a bot.
   void _botGuard(String honeypot, int formAgeMs) {
     if (honeypot.trim().isNotEmpty) {
-      throw Exception('Rejected: automated submission detected.');
+      throw SubmitError(
+        reason: 'bot_honeypot',
+        message: 'Automated submission detected.',
+      );
     }
     if (formAgeMs > 0 && formAgeMs < 1500) {
-      throw Exception('Rejected: submitted too fast to be a person.');
+      throw SubmitError(
+        reason: 'bot_too_fast',
+        message: 'Submitted too fast to be a person.',
+      );
     }
   }
 
@@ -140,15 +146,19 @@ class ComplaintEndpoint extends Endpoint {
 
     // Security layer 1b: per-IP flood guard (beats device-id rotation).
     if (_ipFlooded(_clientIp(session))) {
-      throw Exception(
-        'Too many reports from this network. Please wait a minute and try again.',
+      throw SubmitError(
+        reason: 'rate_ip',
+        message:
+            'Too many reports from this network. Please wait a minute and try again.',
       );
     }
 
     // Security layer 1: per-device throttle.
     if (_rateLimited(deviceId)) {
-      throw Exception(
-        'Too many reports in a short time. Please wait a minute and try again.',
+      throw SubmitError(
+        reason: 'rate_device',
+        message:
+            'Too many reports in a short time. Please wait a minute and try again.',
       );
     }
 
@@ -159,12 +169,23 @@ class ComplaintEndpoint extends Endpoint {
         .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), '')
         .replaceAll(RegExp(r'[<>]'), '')
         .trim();
-    if (desc.isEmpty) throw Exception('Please describe the problem.');
+    if (desc.isEmpty) {
+      throw SubmitError(
+        reason: 'empty',
+        message: 'Please describe the problem.',
+      );
+    }
     if (desc.length > 2000) {
-      throw Exception('Description is too long (max 2000 characters).');
+      throw SubmitError(
+        reason: 'too_long',
+        message: 'Description is too long (max 2000 characters).',
+      );
     }
     if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-      throw Exception('Location is out of range.');
+      throw SubmitError(
+        reason: 'bad_location',
+        message: 'Location is out of range.',
+      );
     }
     final cleanType = _deptFor.containsKey(type) ? type : 'other';
     // Accept the email only if it looks valid; otherwise drop it (no email sent).
