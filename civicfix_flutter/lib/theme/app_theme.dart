@@ -6,7 +6,9 @@ import 'package:google_fonts/google_fonts.dart';
 class AppColors {
   // Brand
   static const brand = Color(0xFFF59E0B); // primary amber
-  static const brandDark = Color(0xFFB45309); // deep amber (buttons/links on white)
+  static const brandDark = Color(
+    0xFFB45309,
+  ); // deep amber (buttons/links on white)
   static const navy = Color(0xFF0B1F3A); // sidebar
   static const navyHover = Color(0xFF13294C);
   static const canvas = Color(0xFFFBF8F2); // warm content background
@@ -40,6 +42,8 @@ Color statusColor(String s) {
   switch (s) {
     case 'open':
       return AppColors.open;
+    case 'pending':
+      return AppColors.unassigned;
     case 'in_progress':
       return AppColors.inProgress;
     case 'resolved':
@@ -55,6 +59,8 @@ String statusLabel(String s) {
       return 'In progress';
     case 'open':
       return 'Open';
+    case 'pending':
+      return 'Pending';
     case 'resolved':
       return 'Resolved';
     default:
@@ -186,13 +192,14 @@ class AppTheme {
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.brand,
-      brightness: brightness,
-    ).copyWith(
-      primary: AppColors.brand,
-      surface: isDark ? AppColors.surfaceDark : AppColors.surface,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.brand,
+          brightness: brightness,
+        ).copyWith(
+          primary: AppColors.brand,
+          surface: isDark ? AppColors.surfaceDark : AppColors.surface,
+        );
     final baseText = GoogleFonts.interTextTheme(
       isDark ? ThemeData.dark().textTheme : ThemeData.light().textTheme,
     );
@@ -202,16 +209,31 @@ class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: isDark ? AppColors.canvasDark : AppColors.canvas,
       textTheme: baseText.copyWith(
-        headlineMedium: display(textStyle: baseText.headlineMedium, fontWeight: FontWeight.w800),
-        headlineSmall: display(textStyle: baseText.headlineSmall, fontWeight: FontWeight.w800, height: 1.15),
-        titleLarge: display(textStyle: baseText.titleLarge, fontWeight: FontWeight.w700),
-        titleMedium: display(textStyle: baseText.titleMedium, fontWeight: FontWeight.w700),
+        headlineMedium: display(
+          textStyle: baseText.headlineMedium,
+          fontWeight: FontWeight.w800,
+        ),
+        headlineSmall: display(
+          textStyle: baseText.headlineSmall,
+          fontWeight: FontWeight.w800,
+          height: 1.15,
+        ),
+        titleLarge: display(
+          textStyle: baseText.titleLarge,
+          fontWeight: FontWeight.w700,
+        ),
+        titleMedium: display(
+          textStyle: baseText.titleMedium,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.brandDark,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       ),
       dividerColor: isDark ? Colors.white12 : AppColors.line,

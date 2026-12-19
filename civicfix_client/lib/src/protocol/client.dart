@@ -411,6 +411,14 @@ class EndpointComplaint extends _isc.EndpointRef {
     {'limit': limit},
   );
 
+  /// Clear the Security Wall feed. Gated by the ADMIN_RESET_KEY secret.
+  _ida.Future<int> clearSecurityEvents(String key) =>
+      caller.callServerEndpoint<int>(
+        'complaint',
+        'clearSecurityEvents',
+        {'key': key},
+      );
+
   /// Maintenance: wipe all complaints. Gated by the ADMIN_RESET_KEY secret,
   /// which lives only in the server's environment (a Serverpod Cloud secret),
   /// never in the code or the repo. If the secret is unset, this always
@@ -422,6 +430,20 @@ class EndpointComplaint extends _isc.EndpointRef {
         'clearComplaints',
         {'key': key},
       );
+
+  /// Staff action: change a complaint's workflow status from the dashboard.
+  /// Allowed: open, pending, in_progress, resolved.
+  _ida.Future<_ira1suih.Complaint> setStatus(
+    int id,
+    String status,
+  ) => caller.callServerEndpoint<_ira1suih.Complaint>(
+    'complaint',
+    'setStatus',
+    {
+      'id': id,
+      'status': status,
+    },
+  );
 
   /// Update a complaint after the AI classifier decides type/team/area.
   _ida.Future<_ira1suih.Complaint> applyRouting(

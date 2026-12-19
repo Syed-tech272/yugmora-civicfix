@@ -254,6 +254,15 @@ class ComplaintEndpoint extends Endpoint {
         RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim())
         ? email.trim()
         : '';
+    // Accept a photo only as an inline image data-URI or an https URL, and cap
+    // its size (~3 MB) so a huge payload can't be used to bloat the database.
+    final cleanPhoto =
+        (photoUrl != null &&
+            photoUrl.length <= 3000000 &&
+            (photoUrl.startsWith('data:image/') ||
+                photoUrl.startsWith('https://')))
+        ? photoUrl
+        : null;
     final affectedPeople = affects == 'area'
         ? 800
         : (affects == 'me' ? 20 : 150);
@@ -295,7 +304,7 @@ class ComplaintEndpoint extends Endpoint {
     final complaint = Complaint(
       type: cleanType,
       description: desc,
-      photoUrl: photoUrl,
+      photoUrl: cleanPhoto,
       lat: lat,
       lng: lng,
       area: null,
@@ -361,6 +370,15 @@ class ComplaintEndpoint extends Endpoint {
     return _securityLog.reversed.take(n).toList();
   }
 
+  /// Clear the Security Wall feed. Gated by the ADMIN_RESET_KEY secret.
+  Future<int> clearSecurityEvents(Session session, String key) async {
+    final expected = Platform.environment['ADMIN_RESET_KEY'] ?? '';
+    if (expected.isEmpty || key != expected) return -1;
+    final n = _securityLog.length;
+    _securityLog.clear();
+    return n;
+  }
+
   /// Maintenance: wipe all complaints. Gated by the ADMIN_RESET_KEY secret,
   /// which lives only in the server's environment (a Serverpod Cloud secret),
   /// never in the code or the repo. If the secret is unset, this always
@@ -378,6 +396,23 @@ class ComplaintEndpoint extends Endpoint {
       level: LogLevel.info,
     );
     return all.length;
+  }
+
+  /// Staff action: change a complaint's workflow status from the dashboard.
+  /// Allowed: open, pending, in_progress, resolved.
+  Future<Complaint> setStatus(Session session, int id, String status) async {
+    const allowed = {'open', 'pending', 'in_progress', 'resolved'};
+    if (!allowed.contains(status)) {
+      throw SubmitError(reason: 'bad_status', message: 'Unknown status.');
+    }
+    final c = await Complaint.db.findById(session, id);
+    if (c == null) {
+      throw SubmitError(reason: 'not_found', message: 'Complaint not found.');
+    }
+    return Complaint.db.updateRow(
+      session,
+      c.copyWith(status: status, updatedAt: DateTime.now()),
+    );
   }
 
   /// Update a complaint after the AI classifier decides type/team/area.

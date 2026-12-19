@@ -1,9 +1,11 @@
 // CivicFix — Operations Center (staff overview), ops-center styling.
 import 'dart:async';
+import 'dart:convert';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:web/web.dart' as web;
 
 import '../theme/app_theme.dart';
 import '../data/mock_data.dart';
@@ -46,8 +48,10 @@ class _OverviewScreenState extends State<OverviewScreen> {
 
   int get _open => _all.where((c) => c.status != 'resolved').length;
   int get _overdue => _all.where((c) => c.overdue).length;
-  int get _unassigned => _all.where((c) => !c.assigned && c.status != 'resolved').length;
-  int get _recurring => _all.where((c) => c.recurring && c.status != 'resolved').length;
+  int get _unassigned =>
+      _all.where((c) => !c.assigned && c.status != 'resolved').length;
+  int get _recurring =>
+      _all.where((c) => c.recurring && c.status != 'resolved').length;
 
   /// The worst live items a supervisor should act on now, worst first.
   List<Complaint> get _attentionList {
@@ -73,11 +77,15 @@ class _OverviewScreenState extends State<OverviewScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Operations Center',
-                          style: Theme.of(context).textTheme.headlineSmall),
+                      Text(
+                        'Operations Center',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
                       const SizedBox(height: 2),
-                      const Text("Here's what's happening in your city today.",
-                          style: TextStyle(color: AppColors.low)),
+                      const Text(
+                        "Here's what's happening in your city today.",
+                        style: TextStyle(color: AppColors.low),
+                      ),
                     ],
                   ),
                 ),
@@ -94,12 +102,22 @@ class _OverviewScreenState extends State<OverviewScreen> {
                           right: 2,
                           top: 2,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 1,
+                            ),
                             decoration: BoxDecoration(
-                                color: AppColors.overdue, borderRadius: BorderRadius.circular(999)),
-                            child: Text('${_overdue + _recurring + _unassigned}',
-                                style: const TextStyle(
-                                    color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800)),
+                              color: AppColors.overdue,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${_overdue + _recurring + _unassigned}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
                         ),
                     ],
@@ -127,7 +145,9 @@ class _OverviewScreenState extends State<OverviewScreen> {
                     ],
                   );
                 }
-                return Column(children: [list, const SizedBox(height: 16), map]);
+                return Column(
+                  children: [list, const SizedBox(height: 16), map],
+                );
               },
             ),
             const SizedBox(height: 16),
@@ -152,17 +172,31 @@ class _OverviewScreenState extends State<OverviewScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.notifications_active_rounded, color: AppColors.attn, size: 20),
+              const Icon(
+                Icons.notifications_active_rounded,
+                color: AppColors.attn,
+                size: 20,
+              ),
               const SizedBox(width: 8),
-              const Text('Needs attention',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const Text(
+                'Needs attention',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              ),
               const SizedBox(width: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                    color: AppColors.attn, borderRadius: BorderRadius.circular(999)),
-                child: const Text('ACTION REQUIRED',
-                    style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+                  color: AppColors.attn,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'ACTION REQUIRED',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ],
           ),
@@ -170,12 +204,30 @@ class _OverviewScreenState extends State<OverviewScreen> {
           LayoutBuilder(
             builder: (context, c) {
               final cards = [
-                _attnCard(Icons.warning_amber_rounded, AppColors.overdue,
-                    '$_overdue overdue', 'Past their SLA window — resolve first.', 'Resolve now', widget.onOpenMap),
-                _attnCard(Icons.autorenew_rounded, AppColors.recurring,
-                    '$_recurring recurring', 'Fixed before, came back — chronic spot.', 'Investigate', widget.onOpenMap),
-                _attnCard(Icons.person_add_alt_1_rounded, AppColors.attn,
-                    '$_unassigned unassigned', 'Needs an owner to start the clock.', 'Assign now', widget.onOpenDepartments),
+                _attnCard(
+                  Icons.warning_amber_rounded,
+                  AppColors.overdue,
+                  '$_overdue overdue',
+                  'Past their SLA window — resolve first.',
+                  'Resolve now',
+                  widget.onOpenMap,
+                ),
+                _attnCard(
+                  Icons.autorenew_rounded,
+                  AppColors.recurring,
+                  '$_recurring recurring',
+                  'Fixed before, came back — chronic spot.',
+                  'Investigate',
+                  widget.onOpenMap,
+                ),
+                _attnCard(
+                  Icons.person_add_alt_1_rounded,
+                  AppColors.attn,
+                  '$_unassigned unassigned',
+                  'Needs an owner to start the clock.',
+                  'Assign now',
+                  widget.onOpenDepartments,
+                ),
               ];
               if (c.maxWidth > 760) {
                 return Row(
@@ -226,7 +278,11 @@ class _OverviewScreenState extends State<OverviewScreen> {
       ),
       child: Row(
         children: [
-          Icon(typeIcon(c.type), size: 18, color: departmentColor(c.department)),
+          Icon(
+            typeIcon(c.type),
+            size: 18,
+            color: departmentColor(c.department),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -235,10 +291,15 @@ class _OverviewScreenState extends State<OverviewScreen> {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(c.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                      child: Text(
+                        c.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
+                      ),
                     ),
                     if (c.recurring) ...[
                       const SizedBox(width: 6),
@@ -248,10 +309,11 @@ class _OverviewScreenState extends State<OverviewScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                    '${c.area} · ${c.reportsCount}× reported · ${c.assignee.isEmpty ? "Unassigned" : c.assignee}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.low, fontSize: 11.5)),
+                  '${c.area} · ${c.reportsCount}× reported · ${c.assignee.isEmpty ? "Unassigned" : c.assignee}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: AppColors.low, fontSize: 11.5),
+                ),
               ],
             ),
           ),
@@ -262,8 +324,14 @@ class _OverviewScreenState extends State<OverviewScreen> {
               color: reasonColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(999),
             ),
-            child: Text(reason,
-                style: TextStyle(color: reasonColor, fontSize: 11, fontWeight: FontWeight.w700)),
+            child: Text(
+              reason,
+              style: TextStyle(
+                color: reasonColor,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),
@@ -273,13 +341,30 @@ class _OverviewScreenState extends State<OverviewScreen> {
   Widget _tag(String text, Color c) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-      decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(5)),
-      child: Text(text,
-          style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
+      decoration: BoxDecoration(
+        color: c,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 9,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.4,
+        ),
+      ),
     );
   }
 
-  Widget _attnCard(IconData icon, Color color, String title, String body, String cta, VoidCallback? onTap) {
+  Widget _attnCard(
+    IconData icon,
+    Color color,
+    String title,
+    String body,
+    String cta,
+    VoidCallback? onTap,
+  ) {
     return Material(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(14),
@@ -300,13 +385,30 @@ class _OverviewScreenState extends State<OverviewScreen> {
                   Icon(icon, color: color, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                      ),
+                    ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.low),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: AppColors.low,
+                  ),
                 ],
               ),
               const SizedBox(height: 6),
-              Text(body, style: const TextStyle(color: AppColors.low, fontSize: 12.5, height: 1.3)),
+              Text(
+                body,
+                style: const TextStyle(
+                  color: AppColors.low,
+                  fontSize: 12.5,
+                  height: 1.3,
+                ),
+              ),
               const SizedBox(height: 10),
               Align(
                 alignment: Alignment.centerLeft,
@@ -315,10 +417,16 @@ class _OverviewScreenState extends State<OverviewScreen> {
                   style: FilledButton.styleFrom(
                     backgroundColor: color,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                    textStyle: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   child: Text(cta),
                 ),
@@ -333,11 +441,49 @@ class _OverviewScreenState extends State<OverviewScreen> {
   // --- KPI row ---
   Widget _kpiRow() {
     final tiles = <Widget>[
-      _Kpi(icon: Icons.description_outlined, label: 'Open issues', value: '$_open', trend: 'tap to see all', up: true, color: AppColors.brand, onTap: widget.onOpenDepartments),
-      _Kpi(icon: Icons.schedule_rounded, label: 'Overdue', value: '$_overdue', trend: 'past SLA', up: true, color: AppColors.overdue, onTap: widget.onOpenDepartments),
-      _Kpi(icon: Icons.person_add_alt_1_rounded, label: 'Unassigned', value: '$_unassigned', trend: 'need an owner', up: true, color: AppColors.unassigned, onTap: widget.onOpenDepartments),
-      _Kpi(icon: Icons.bolt_rounded, label: 'Avg first response', value: '19 min', trend: 'within target', up: false, color: AppColors.inProgress),
-      _Kpi(icon: Icons.verified_outlined, label: 'Avg resolution', value: '2h 40m', trend: 'within target', up: false, color: AppColors.resolved),
+      _Kpi(
+        icon: Icons.description_outlined,
+        label: 'Open issues',
+        value: '$_open',
+        trend: 'tap to see all',
+        up: true,
+        color: AppColors.brand,
+        onTap: widget.onOpenDepartments,
+      ),
+      _Kpi(
+        icon: Icons.schedule_rounded,
+        label: 'Overdue',
+        value: '$_overdue',
+        trend: 'past SLA',
+        up: true,
+        color: AppColors.overdue,
+        onTap: widget.onOpenDepartments,
+      ),
+      _Kpi(
+        icon: Icons.person_add_alt_1_rounded,
+        label: 'Unassigned',
+        value: '$_unassigned',
+        trend: 'need an owner',
+        up: true,
+        color: AppColors.unassigned,
+        onTap: widget.onOpenDepartments,
+      ),
+      _Kpi(
+        icon: Icons.bolt_rounded,
+        label: 'Avg first response',
+        value: '19 min',
+        trend: 'within target',
+        up: false,
+        color: AppColors.inProgress,
+      ),
+      _Kpi(
+        icon: Icons.verified_outlined,
+        label: 'Avg resolution',
+        value: '2h 40m',
+        trend: 'within target',
+        up: false,
+        color: AppColors.resolved,
+      ),
     ];
     return LayoutBuilder(
       builder: (context, c) {
@@ -393,8 +539,15 @@ class _OverviewScreenState extends State<OverviewScreen> {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                      child: Text(
+                        c.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
                     ),
                     if (c.recurring) ...[
                       const SizedBox(width: 6),
@@ -404,23 +557,32 @@ class _OverviewScreenState extends State<OverviewScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                    '${c.area}  ·  ${c.assignee.isEmpty ? "Unassigned" : "Handled by ${c.assignee}"}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        color: c.assignee.isEmpty ? AppColors.unassigned : AppColors.low,
-                        fontSize: 11.5,
-                        fontWeight: c.assignee.isEmpty ? FontWeight.w700 : FontWeight.w500)),
+                  '${c.area}  ·  ${c.assignee.isEmpty ? "Unassigned" : "Handled by ${c.assignee}"}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: c.assignee.isEmpty
+                        ? AppColors.unassigned
+                        : AppColors.low,
+                    fontSize: 11.5,
+                    fontWeight: c.assignee.isEmpty
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                  ),
+                ),
               ],
             ),
           ),
           _priorityPill(c.priority),
           const SizedBox(width: 8),
-          Text(c.slaText,
-              style: TextStyle(
-                  color: c.overdue ? AppColors.overdue : AppColors.low,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600)),
+          Text(
+            c.slaText,
+            style: TextStyle(
+              color: c.overdue ? AppColors.overdue : AppColors.low,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(width: 10),
           _statusPill(c.status),
         ],
@@ -439,36 +601,41 @@ class _OverviewScreenState extends State<OverviewScreen> {
             borderRadius: BorderRadius.circular(12),
             child: SizedBox(
               height: 260,
-              child: Stack(children: [
-                FlutterMap(
-                  options: MapOptions(initialCenter: const LatLng(17.42, 78.45), initialZoom: 11),
-                  children: [
-                    TileLayer(
-                      urlTemplate:
-                          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-                      userAgentPackageName: 'com.civicfix.app',
+              child: Stack(
+                children: [
+                  FlutterMap(
+                    options: MapOptions(
+                      initialCenter: const LatLng(17.42, 78.45),
+                      initialZoom: 11,
                     ),
-                    MarkerLayer(
-                      markers: _all.map((c) {
-                        return Marker(
-                          point: LatLng(c.lat, c.lng),
-                          width: 140,
-                          height: 40,
-                          alignment: Alignment.topCenter,
-                          child: _miniPin(c),
-                        );
-                      }).toList(),
-                    ),
-                  ],
-                ),
-                // tap-to-open overlay
-                Positioned.fill(
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(onTap: widget.onOpenMap),
+                    children: [
+                      TileLayer(
+                        urlTemplate:
+                            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                        userAgentPackageName: 'com.civicfix.app',
+                      ),
+                      MarkerLayer(
+                        markers: _all.map((c) {
+                          return Marker(
+                            point: LatLng(c.lat, c.lng),
+                            width: 140,
+                            height: 40,
+                            alignment: Alignment.topCenter,
+                            child: _miniPin(c),
+                          );
+                        }).toList(),
+                      ),
+                    ],
                   ),
-                ),
-              ]),
+                  // tap-to-open overlay
+                  Positioned.fill(
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(onTap: widget.onOpenMap),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -487,30 +654,49 @@ class _OverviewScreenState extends State<OverviewScreen> {
 
   // Compact labeled map pin (dept colour + type + recurring ring).
   Widget _miniPin(Complaint c) {
-    final col = c.status == 'resolved' ? AppColors.low : departmentColor(c.department);
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-        decoration: BoxDecoration(
-          color: col,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
+    final col = c.status == 'resolved'
+        ? AppColors.low
+        : departmentColor(c.department);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+          decoration: BoxDecoration(
+            color: col,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
               color: c.recurring ? AppColors.recurring : Colors.white,
-              width: c.recurring ? 2 : 1.3),
+              width: c.recurring ? 2 : 1.3,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (c.recurring) ...[
+                const Icon(
+                  Icons.autorenew_rounded,
+                  size: 11,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 2),
+              ],
+              Icon(typeIcon(c.type), size: 12, color: Colors.white),
+              const SizedBox(width: 3),
+              Text(
+                typeLabel(c.type),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (c.recurring) ...[
-            const Icon(Icons.autorenew_rounded, size: 11, color: Colors.white),
-            const SizedBox(width: 2),
-          ],
-          Icon(typeIcon(c.type), size: 12, color: Colors.white),
-          const SizedBox(width: 3),
-          Text(typeLabel(c.type),
-              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
-        ]),
-      ),
-      Container(width: 2, height: 7, color: col),
-    ]);
+        Container(width: 2, height: 7, color: col),
+      ],
+    );
   }
 
   Widget _linkBtn(String text, VoidCallback? onTap) {
@@ -519,10 +705,24 @@ class _OverviewScreenState extends State<OverviewScreen> {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(text, style: const TextStyle(color: AppColors.brandDark, fontWeight: FontWeight.w700, fontSize: 13)),
-          const Icon(Icons.chevron_right_rounded, size: 16, color: AppColors.brandDark),
-        ]),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              text,
+              style: const TextStyle(
+                color: AppColors.brandDark,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 16,
+              color: AppColors.brandDark,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -551,7 +751,10 @@ class _OverviewScreenState extends State<OverviewScreen> {
             ),
           );
           if (narrow) {
-            return SingleChildScrollView(scrollDirection: Axis.horizontal, child: table);
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: table,
+            );
           }
           return table;
         },
@@ -560,14 +763,28 @@ class _OverviewScreenState extends State<OverviewScreen> {
   }
 
   Widget _recentHeader() {
-    const labels = ['ISSUE', 'LOCATION', 'CATEGORY', 'STATUS', 'PRIORITY', 'AGE'];
-    const style = TextStyle(color: AppColors.low, fontWeight: FontWeight.w700, fontSize: 12);
+    const labels = [
+      'ISSUE',
+      'LOCATION',
+      'CATEGORY',
+      'STATUS',
+      'PRIORITY',
+      'AGE',
+    ];
+    const style = TextStyle(
+      color: AppColors.low,
+      fontWeight: FontWeight.w700,
+      fontSize: 12,
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++)
-            Expanded(flex: _recentFlex[i], child: Text(labels[i], style: style)),
+            Expanded(
+              flex: _recentFlex[i],
+              child: Text(labels[i], style: style),
+            ),
         ],
       ),
     );
@@ -583,43 +800,66 @@ class _OverviewScreenState extends State<OverviewScreen> {
         children: [
           Expanded(
             flex: _recentFlex[0],
-            child: Row(children: [
-              if (c.recurring) ...[
-                const Icon(Icons.autorenew_rounded, size: 14, color: AppColors.recurring),
-                const SizedBox(width: 5),
-              ],
-              Expanded(
-                child: Text(c.title,
+            child: Row(
+              children: [
+                _thumb(c.photoUrl),
+                if (c.recurring) ...[
+                  const Icon(
+                    Icons.autorenew_rounded,
+                    size: 14,
+                    color: AppColors.recurring,
+                  ),
+                  const SizedBox(width: 5),
+                ],
+                Expanded(
+                  child: Text(
+                    c.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
-              ),
-            ]),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           Expanded(
             flex: _recentFlex[1],
-            child: Text(c.area,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+            child: _mapsLink(c),
           ),
           Expanded(
             flex: _recentFlex[2],
-            child: Row(children: [
-              Icon(categoryIcon(c.category), size: 15, color: AppColors.low),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(c.category,
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
-              ),
-            ]),
+            child: Row(
+              children: [
+                Icon(categoryIcon(c.category), size: 15, color: AppColors.low),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    c.category,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
           ),
           Expanded(
             flex: _recentFlex[3],
-            child: Align(alignment: Alignment.centerLeft, child: _statusPill(c.status)),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _statusDropdown(c),
+            ),
           ),
           Expanded(flex: _recentFlex[4], child: _priorityPill(c.priority)),
           Expanded(
             flex: _recentFlex[5],
-            child: Text(_age(c.createdAt), style: const TextStyle(color: AppColors.low, fontSize: 13)),
+            child: Text(
+              _age(c.createdAt),
+              style: const TextStyle(color: AppColors.low, fontSize: 13),
+            ),
           ),
         ],
       ),
@@ -631,8 +871,131 @@ class _OverviewScreenState extends State<OverviewScreen> {
     final c = statusColor(s);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(color: c.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
-      child: Text(statusLabel(s), style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 11.5)),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        statusLabel(s),
+        style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 11.5),
+      ),
+    );
+  }
+
+  // Citizen's live photo as a small thumbnail; tap to open full size.
+  // Accepts a data URI (data:image/...;base64,xxxx) or an https URL.
+  Widget _thumb(String? url) {
+    if (url == null || url.isEmpty) return const SizedBox.shrink();
+    ImageProvider? provider;
+    if (url.startsWith('data:image/')) {
+      final i = url.indexOf(',');
+      if (i != -1) {
+        try {
+          provider = MemoryImage(base64Decode(url.substring(i + 1)));
+        } catch (_) {
+          provider = null;
+        }
+      }
+    } else if (url.startsWith('http')) {
+      provider = NetworkImage(url);
+    }
+    if (provider == null) return const SizedBox.shrink();
+    final img = provider;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: InkWell(
+        onTap: () => web.window.open(url, '_blank'),
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(7),
+            border: Border.all(color: AppColors.line),
+            image: DecorationImage(image: img, fit: BoxFit.cover),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Location cell as a clickable Google Maps link (opens at the pin).
+  Widget _mapsLink(Complaint c) {
+    final url = 'https://www.google.com/maps?q=${c.lat},${c.lng}';
+    return InkWell(
+      onTap: () => web.window.open(url, '_blank'),
+      child: Row(
+        children: [
+          const Icon(Icons.place_outlined, size: 14, color: AppColors.brand),
+          const SizedBox(width: 3),
+          Expanded(
+            child: Text(
+              c.area,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.brand,
+                fontWeight: FontWeight.w600,
+                decoration: TextDecoration.underline,
+                decorationColor: AppColors.brand,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Status as an editable dropdown; writes through to the store (and backend).
+  static const List<String> _statusOptions = [
+    'open',
+    'pending',
+    'in_progress',
+    'resolved',
+  ];
+
+  Widget _statusDropdown(Complaint c) {
+    final value = _statusOptions.contains(c.status) ? c.status : 'open';
+    final col = statusColor(value);
+    return Container(
+      padding: const EdgeInsets.only(left: 9, right: 4),
+      decoration: BoxDecoration(
+        color: col.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          isDense: true,
+          borderRadius: BorderRadius.circular(10),
+          icon: Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: col),
+          style: TextStyle(
+            color: col,
+            fontWeight: FontWeight.w700,
+            fontSize: 11.5,
+          ),
+          dropdownColor: Colors.white,
+          items: [
+            for (final s in _statusOptions)
+              DropdownMenuItem(
+                value: s,
+                child: Text(
+                  statusLabel(s),
+                  style: TextStyle(
+                    color: statusColor(s),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+          ],
+          onChanged: (v) {
+            if (v != null && v != c.status) {
+              ComplaintStore.instance.setStatus(c, v);
+            }
+          },
+        ),
+      ),
     );
   }
 
@@ -641,10 +1004,16 @@ class _OverviewScreenState extends State<OverviewScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 7, height: 7, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+        ),
         const SizedBox(width: 5),
-        Text('${p[0].toUpperCase()}${p.substring(1)}',
-            style: TextStyle(color: c, fontWeight: FontWeight.w600, fontSize: 12)),
+        Text(
+          '${p[0].toUpperCase()}${p.substring(1)}',
+          style: TextStyle(color: c, fontWeight: FontWeight.w600, fontSize: 12),
+        ),
       ],
     );
   }
@@ -653,9 +1022,16 @@ class _OverviewScreenState extends State<OverviewScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 9, height: 9, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+        ),
         const SizedBox(width: 6),
-        Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+        Text(
+          text,
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        ),
       ],
     );
   }
@@ -674,7 +1050,10 @@ class _OverviewScreenState extends State<OverviewScreen> {
           Icon(icon, size: 18, color: AppColors.low),
           if (text != null) ...[
             const SizedBox(width: 8),
-            Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            Text(
+              text,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
           ],
         ],
       ),
@@ -690,14 +1069,35 @@ class _OverviewScreenState extends State<OverviewScreen> {
 
   String _todayLabel() {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
     final n = DateTime.now();
     return '${days[n.weekday - 1]}, ${months[n.month - 1]} ${n.day}';
   }
 }
 
 class _Kpi extends StatelessWidget {
-  const _Kpi({required this.icon, required this.label, required this.value, required this.trend, required this.up, required this.color, this.onTap});
+  const _Kpi({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.trend,
+    required this.up,
+    required this.color,
+    this.onTap,
+  });
   final IconData icon;
   final String label, value, trend;
   final bool up;
@@ -726,31 +1126,51 @@ class _Kpi extends StatelessWidget {
                   Container(
                     width: 30,
                     height: 30,
-                    decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                     child: Icon(icon, size: 17, color: color),
                   ),
                   const Spacer(),
                   if (tappable)
-                    const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.low),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: AppColors.low,
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
-              Text(value,
-                  style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: [FontFeature.tabularFigures()])),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
               const SizedBox(height: 2),
-              Text(label, style: const TextStyle(color: AppColors.low, fontSize: 12.5, fontWeight: FontWeight.w600)),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: AppColors.low,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               const SizedBox(height: 8),
               Flexible(
-                child: Text(trend,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        color: tappable ? AppColors.brandDark : AppColors.low,
-                        fontWeight: FontWeight.w600)),
+                child: Text(
+                  trend,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: tappable ? AppColors.brandDark : AppColors.low,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ],
           ),
@@ -779,7 +1199,13 @@ class _Panel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
+              ),
               const Spacer(),
               ?trailing,
             ],

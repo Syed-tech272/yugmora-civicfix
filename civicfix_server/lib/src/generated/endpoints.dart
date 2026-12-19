@@ -458,6 +458,25 @@ class Endpoints extends _is.EndpointDispatch {
                     limit: params['limit'],
                   ),
         ),
+        'clearSecurityEvents': _is.MethodConnector(
+          name: 'clearSecurityEvents',
+          params: {
+            'key': _is.ParameterDescription(
+              name: 'key',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['complaint'] as _ikkv7sdc.ComplaintEndpoint)
+                  .clearSecurityEvents(
+                    session,
+                    params['key'],
+                  ),
+        ),
         'clearComplaints': _is.MethodConnector(
           name: 'clearComplaints',
           params: {
@@ -475,6 +494,31 @@ class Endpoints extends _is.EndpointDispatch {
                   .clearComplaints(
                     session,
                     params['key'],
+                  ),
+        ),
+        'setStatus': _is.MethodConnector(
+          name: 'setStatus',
+          params: {
+            'id': _is.ParameterDescription(
+              name: 'id',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'status': _is.ParameterDescription(
+              name: 'status',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['complaint'] as _ikkv7sdc.ComplaintEndpoint)
+                  .setStatus(
+                    session,
+                    params['id'],
+                    params['status'],
                   ),
         ),
         'applyRouting': _is.MethodConnector(

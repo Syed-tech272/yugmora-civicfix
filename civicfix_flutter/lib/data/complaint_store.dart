@@ -45,7 +45,9 @@ class ComplaintStore extends ChangeNotifier {
     try {
       final list = await client.complaint.listComplaints();
       _live = list
-          .where((s) => !s.description.trim().toUpperCase().startsWith('SMOKE TEST'))
+          .where(
+            (s) => !s.description.trim().toUpperCase().startsWith('SMOKE TEST'),
+          )
           .map(_fromApi)
           .toList();
       notifyListeners();
@@ -106,7 +108,9 @@ class ComplaintStore extends ChangeNotifier {
       category: m.$4,
       type: type,
       team: (s.team == null || s.team!.isEmpty) ? m.$2 : s.team!,
-      department: (s.department == null || s.department!.isEmpty) ? m.$3 : s.department!,
+      department: (s.department == null || s.department!.isEmpty)
+          ? m.$3
+          : s.department!,
       status: _statusFor(s.status),
       priority: _priorityFor(s.priority, s.riskScore),
       assigned: false,
@@ -118,6 +122,7 @@ class ComplaintStore extends ChangeNotifier {
       reportsCount: s.reportsCount,
       affectedPeople: s.affectedPeople ?? 0,
       recurring: false,
+      photoUrl: s.photoUrl,
     );
   }
 
@@ -128,10 +133,32 @@ class ComplaintStore extends ChangeNotifier {
   }
 
   String _statusFor(String s) => switch (s.toLowerCase()) {
-        'resolved' => 'resolved',
-        'in_progress' || 'in-progress' || 'assigned' => 'in_progress',
-        _ => 'open', // received / routed / new
-      };
+    'resolved' => 'resolved',
+    'pending' => 'pending',
+    'in_progress' || 'in-progress' || 'assigned' => 'in_progress',
+    _ => 'open', // received / routed / new
+  };
+
+  /// Staff action: change a complaint's status. Updates the board immediately
+  /// (optimistic) and, for a real backend complaint, persists it to the server.
+  Future<void> setStatus(Complaint c, String status) async {
+    final i = _live.indexWhere((x) => identical(x, c));
+    if (i >= 0) {
+      _live[i] = c.copyWith(status: status);
+      notifyListeners();
+      try {
+        await client.complaint.setStatus(c.id, status);
+      } catch (_) {
+        // keep the optimistic value; a later refresh reconciles it
+      }
+      return;
+    }
+    final j = _demo.indexWhere((x) => identical(x, c));
+    if (j >= 0) {
+      _demo[j] = c.copyWith(status: status);
+      notifyListeners();
+    }
+  }
 
   String _priorityFor(String? p, int? risk) {
     final v = (p ?? '').toLowerCase();
@@ -143,17 +170,32 @@ class ComplaintStore extends ChangeNotifier {
   }
 
   String _categoryFor(String type) => switch (type) {
-        'drainage' => 'Drainage',
-        'garbage' => 'Garbage',
-        'streetlight' => 'Streetlight',
-        _ => 'Roads',
-      };
+    'drainage' => 'Drainage',
+    'garbage' => 'Garbage',
+    'streetlight' => 'Streetlight',
+    _ => 'Roads',
+  };
 
   // category -> (type, team, department, model-category)
   (String, String, String, String) _map(String cat) => switch (cat) {
-        'Drainage' => ('drainage', 'Drainage', 'Drainage & Sewage', 'Infrastructure'),
-        'Garbage' => ('garbage', 'Sanitation', 'Garbage & Sanitation', 'Sanitation'),
-        'Streetlight' => ('streetlight', 'Electricity', 'Streetlights', 'Infrastructure'),
-        _ => ('pothole', 'Roads', 'Roads', 'Roads'),
-      };
+    'Drainage' => (
+      'drainage',
+      'Drainage',
+      'Drainage & Sewage',
+      'Infrastructure',
+    ),
+    'Garbage' => (
+      'garbage',
+      'Sanitation',
+      'Garbage & Sanitation',
+      'Sanitation',
+    ),
+    'Streetlight' => (
+      'streetlight',
+      'Electricity',
+      'Streetlights',
+      'Infrastructure',
+    ),
+    _ => ('pothole', 'Roads', 'Roads', 'Roads'),
+  };
 }
