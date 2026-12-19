@@ -15,6 +15,7 @@ class LiveMapScreen extends StatefulWidget {
 
 class _LiveMapScreenState extends State<LiveMapScreen> {
   bool _heat = false; // false = pins, true = heat map
+  bool _satellite = true; // true = realistic satellite imagery, false = street
 
   @override
   Widget build(BuildContext context) {
@@ -26,21 +27,35 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Live Map', style: Theme.of(context).textTheme.headlineSmall),
-                  const SizedBox(height: 2),
-                  Text(
-                      _heat
-                          ? 'Heat view — the brighter the glow, the more reports from that spot.'
-                          : 'Every open report across the city, in real time.',
-                      style: const TextStyle(color: AppColors.low)),
-                ]),
-              ),
-              _toggle(),
-            ],
+          LayoutBuilder(
+            builder: (context, bc) {
+              final title = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Live Map', style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 2),
+                Text(
+                    _heat
+                        ? 'Heat view — the brighter the glow, the more reports from that spot.'
+                        : 'Every open report across the city, in real time.',
+                    style: const TextStyle(color: AppColors.low)),
+              ]);
+              if (bc.maxWidth < 720) {
+                // Mobile: title on top, toggles scroll horizontally below.
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  title,
+                  const SizedBox(height: 12),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [_baseToggle(), const SizedBox(width: 10), _toggle()]),
+                  ),
+                ]);
+              }
+              return Row(children: [
+                Expanded(child: title),
+                _baseToggle(),
+                const SizedBox(width: 10),
+                _toggle(),
+              ]);
+            },
           ),
           const SizedBox(height: 16),
           Expanded(
@@ -60,9 +75,18 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                       ),
                       children: [
                         TileLayer(
-                          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          urlTemplate: _satellite
+                              ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+                              : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                           userAgentPackageName: 'com.civicfix.app',
                         ),
+                        // Street names overlay on top of satellite imagery.
+                        if (_satellite)
+                          TileLayer(
+                            urlTemplate:
+                                'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+                            userAgentPackageName: 'com.civicfix.app',
+                          ),
                         if (_heat)
                           CircleLayer(
                             circles: [
@@ -214,6 +238,21 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
       child: Row(children: [
         _toggleBtn('Pins', Icons.location_on_rounded, !_heat, () => setState(() => _heat = false)),
         _toggleBtn('Heat', Icons.local_fire_department_rounded, _heat, () => setState(() => _heat = true)),
+      ]),
+    );
+  }
+
+  Widget _baseToggle() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Row(children: [
+        _toggleBtn('Satellite', Icons.satellite_alt_rounded, _satellite, () => setState(() => _satellite = true)),
+        _toggleBtn('Street', Icons.map_rounded, !_satellite, () => setState(() => _satellite = false)),
       ]),
     );
   }

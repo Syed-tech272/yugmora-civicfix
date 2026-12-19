@@ -1,6 +1,11 @@
 // Web implementation of VoiceController using the Web Speech API.
 // No external package: we talk to window.SpeechRecognition directly via
 // dart:js_interop. Supported in Chrome/Edge (and their mobile versions).
+//
+// Designed to KEEP LISTENING: continuous mode, only final chunks are emitted
+// (so text isn't duplicated), and it auto-restarts on a silence-triggered end
+// so a pause doesn't cut the user off. It only truly stops when stop() is
+// called or the mic is denied.
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
@@ -8,6 +13,12 @@ import 'voice_input.dart';
 
 class _WebVoice implements VoiceController {
   JSObject? _rec;
+  bool _active = false; // true while the user wants to keep dictating
+
+  String _lang = 'en-IN';
+  void Function(String text)? _onResult;
+  void Function()? _onEnd;
+  void Function(String error)? _onError;
 
   String get _ctorName => globalContext.has('SpeechRecognition')
       ? 'SpeechRecognition'
@@ -30,12 +41,22 @@ class _WebVoice implements VoiceController {
       onEnd();
       return;
     }
+    _lang = lang;
+    _onResult = onResult;
+    _onEnd = onEnd;
+    _onError = onError;
+    _active = true;
+    _spin();
+  }
+
+  // Create a recognition instance and start it. Called again on auto-restart.
+  void _spin() {
     try {
       final ctor = globalContext.getProperty(_ctorName.toJS) as JSFunction;
       final rec = ctor.callAsConstructor<JSObject>();
-      rec.setProperty('lang'.toJS, lang.toJS);
+      rec.setProperty('lang'.toJS, _lang.toJS);
       rec.setProperty('interimResults'.toJS, false.toJS);
-      rec.setProperty('continuous'.toJS, false.toJS);
+      rec.setProperty('continuous'.toJS, true.toJS); // don't stop at the first pause
       rec.setProperty('maxAlternatives'.toJS, 1.toJS);
 
       rec.setProperty(
@@ -43,10 +64,20 @@ class _WebVoice implements VoiceController {
         (JSObject event) {
           try {
             final results = event.getProperty('results'.toJS) as JSObject;
-            final first = results.getProperty('0'.toJS) as JSObject; // SpeechRecognitionResult
-            final alt = first.getProperty('0'.toJS) as JSObject; // SpeechRecognitionAlternative
-            final transcript = (alt.getProperty('transcript'.toJS) as JSString).toDart;
-            onResult(transcript);
+            final len = (results.getProperty('length'.toJS) as JSNumber).toDartInt;
+            // Only emit results that have finalised since this event fired.
+            final startIdx = (event.getProperty('resultIndex'.toJS) as JSNumber).toDartInt;
+            final buf = StringBuffer();
+            for (var i = startIdx; i < len; i++) {
+              final r = results.getProperty(i.toString().toJS) as JSObject;
+              final isFinal = (r.getProperty('isFinal'.toJS) as JSBoolean?)?.toDart ?? false;
+              if (!isFinal) continue;
+              final alt = r.getProperty('0'.toJS) as JSObject;
+              final t = (alt.getProperty('transcript'.toJS) as JSString).toDart;
+              buf.write(t);
+            }
+            final out = buf.toString().trim();
+            if (out.isNotEmpty) _onResult?.call(out);
           } catch (_) {
             // ignore a malformed result event
           }
@@ -56,28 +87,48 @@ class _WebVoice implements VoiceController {
       rec.setProperty(
         'onerror'.toJS,
         (JSObject event) {
-          final err = event.getProperty('error'.toJS);
-          onError?.call(err == null ? 'speech error' : err.toString());
+          final err = (event.getProperty('error'.toJS)?.toString()) ?? 'speech error';
+          // Permission / hardware errors are fatal — stop and report.
+          if (err.contains('not-allowed') ||
+              err.contains('service-not-allowed') ||
+              err.contains('audio-capture')) {
+            _active = false;
+            _onError?.call(
+                'Microphone blocked. Allow mic access in the browser, then try again.');
+          }
+          // 'no-speech' / 'aborted' are normal — onend will auto-restart.
         }.toJS,
       );
 
       rec.setProperty(
         'onend'.toJS,
         (JSObject event) {
-          onEnd();
+          if (_active) {
+            // Silence ended this round; keep listening unless the user stopped.
+            try {
+              _spin();
+            } catch (_) {
+              _active = false;
+              _onEnd?.call();
+            }
+          } else {
+            _onEnd?.call();
+          }
         }.toJS,
       );
 
       rec.callMethod('start'.toJS);
       _rec = rec;
     } catch (e) {
-      onError?.call('Could not start voice input: $e');
-      onEnd();
+      _active = false;
+      _onError?.call('Could not start voice input: $e');
+      _onEnd?.call();
     }
   }
 
   @override
   void stop() {
+    _active = false; // tell onend not to restart
     try {
       _rec?.callMethod('stop'.toJS);
     } catch (_) {}

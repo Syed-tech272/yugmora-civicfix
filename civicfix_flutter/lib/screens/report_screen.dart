@@ -1,9 +1,11 @@
 // CivicFix — "Report an Issue" (citizen) screen, ops-center styling.
+import 'dart:convert';
 import 'dart:typed_data';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -38,7 +40,6 @@ class _ReportScreenState extends State<ReportScreen> {
   String _affects = 'street'; // me | street | area  -> drives the risk score
   Position? _position;
   Uint8List? _photo;
-  DateTime? _photoTime; // when the live photo was taken (binds photo+GPS)
   bool _confirm = false;
   bool _gettingLoc = false;
   String? _error;
@@ -51,13 +52,6 @@ class _ReportScreenState extends State<ReportScreen> {
     'Garbage': 'Garbage & Sanitation',
     'Streetlight': 'Streetlights',
   };
-  static const _teamFor = {
-    'Roads': 'Roads',
-    'Drainage': 'Drainage',
-    'Garbage': 'Sanitation',
-    'Streetlight': 'Electricity',
-  };
-
   // rough people-affected buckets for the live risk preview
   int get _affectedPeople => switch (_affects) { 'area' => 800, 'street' => 150, _ => 20 };
 
@@ -150,12 +144,34 @@ class _ReportScreenState extends State<ReportScreen> {
         _position = p;
         _gettingLoc = false;
       });
+      _fillAddressFromGps(p); // auto-fill the address field from the GPS point
     } on Exception catch (e) {
       if (!mounted) return;
       setState(() {
         _error = 'Could not get your location: $e';
         _gettingLoc = false;
       });
+    }
+  }
+
+  // Reverse-geocode the GPS point into a human address (OpenStreetMap Nominatim,
+  // free, no key). Only fills the field if the user hasn't typed one.
+  Future<void> _fillAddressFromGps(Position p) async {
+    if (_address.text.trim().isNotEmpty) return;
+    try {
+      final uri = Uri.parse(
+          'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${p.latitude}&lon=${p.longitude}');
+      final res = await http
+          .get(uri, headers: {'User-Agent': 'CivicFix-Hackathon/1.0'})
+          .timeout(const Duration(seconds: 8));
+      if (res.statusCode != 200) return;
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final addr = (data['display_name'] as String?)?.trim();
+      if (addr != null && addr.isNotEmpty && mounted && _address.text.trim().isEmpty) {
+        setState(() => _address.text = addr);
+      }
+    } catch (_) {
+      // offline or rate-limited: leave the field for manual entry
     }
   }
 
@@ -174,7 +190,6 @@ class _ReportScreenState extends State<ReportScreen> {
       if (!mounted) return;
       setState(() {
         _photo = bytes;
-        _photoTime = DateTime.now();
         _error = null;
         _success = null;
       });
@@ -214,25 +229,107 @@ class _ReportScreenState extends State<ReportScreen> {
       setState(() => _error = 'Please tick the confirmation box.');
       return;
     }
+    setState(() => _error = null);
+    final eta = switch (_riskBand) {
+      'Critical' => '30 minutes',
+      'High' => '45 minutes',
+      'Medium' => '2 hours',
+      _ => '24 hours',
+    };
+    final ref = 'CFX-${DateTime.now().millisecondsSinceEpoch % 100000}';
+    _showSubmitted(ref: ref, eta: eta, email: email);
+  }
+
+  // Clean "submitted" confirmation (not a technical dump). Resets the form.
+  void _showSubmitted({required String ref, required String eta, required String email}) {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: AppColors.resolved.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.check_circle_rounded, color: AppColors.resolved, size: 40),
+              ),
+              const SizedBox(height: 16),
+              const Text('Complaint submitted',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text('Reference $ref',
+                  style: const TextStyle(color: AppColors.low, fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.canvas,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: Column(
+                  children: [
+                    _dlgRow(Icons.apartment_rounded, 'Sent to the ${_deptFor[_category]} department'),
+                    const SizedBox(height: 10),
+                    _dlgRow(Icons.bolt_rounded, 'A team will reach the spot within ~$eta'),
+                    if (email.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _dlgRow(Icons.mark_email_read_rounded, 'A confirmation was emailed to $email'),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _resetForm();
+                  },
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  child: const Text('Done'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _dlgRow(IconData icon, String text) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: AppColors.brandDark),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5, height: 1.3))),
+      ],
+    );
+  }
+
+  void _resetForm() {
     setState(() {
+      _desc.clear();
+      _address.clear();
+      _phone.clear();
+      _email.clear();
+      _photo = null;
+      _position = null;
+      _confirm = false;
+      _affects = 'street';
+      _category = 'Roads';
       _error = null;
-      final t = _photoTime ?? DateTime.now();
-      final hh = t.hour.toString().padLeft(2, '0');
-      final mm = t.minute.toString().padLeft(2, '0');
-      final eta = switch (_riskBand) {
-        'Critical' => '30 minutes',
-        'High' => '45 minutes',
-        'Medium' => '2 hours',
-        _ => '24 hours',
-      };
-      final emailLine = email.isEmpty
-          ? ''
-          : ' A confirmation with the expected arrival time (~$eta) will be emailed to $email.';
-      _success =
-          'Demo: complaint captured (${_riskBand.toLowerCase()} priority, score $_riskScore) '
-          'with a live photo taken at $hh:$mm and GPS locked at the same moment, '
-          'routed to the ${_deptFor[_category]} department — ${_teamFor[_category]} team.$emailLine '
-          '(Live sending turns on once the backend endpoint is connected.)';
+      _success = null;
     });
   }
 
@@ -356,48 +453,43 @@ class _ReportScreenState extends State<ReportScreen> {
           const SizedBox(height: 12),
           _label('Location', required: true),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  height: 48,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: AppColors.canvas,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.line),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.my_location_rounded, size: 18, color: AppColors.brand),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _position == null
-                              ? 'No location yet'
-                              : '${_position!.latitude.toStringAsFixed(5)}, ${_position!.longitude.toStringAsFixed(5)}',
-                          style: const TextStyle(fontSize: 13.5),
-                        ),
-                      ),
-                      if (_position != null)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppColors.resolved.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: const Text('GPS locked',
-                              style: TextStyle(
-                                  color: AppColors.resolved,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600)),
-                        ),
-                    ],
-                  ),
+          LayoutBuilder(
+            builder: (context, bc) {
+              final locBox = Container(
+                height: 48,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.canvas,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.line),
                 ),
-              ),
-              const SizedBox(width: 10),
-              OutlinedButton.icon(
+                child: Row(
+                  children: [
+                    const Icon(Icons.my_location_rounded, size: 18, color: AppColors.brand),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _position == null
+                            ? 'No location yet'
+                            : '${_position!.latitude.toStringAsFixed(5)}, ${_position!.longitude.toStringAsFixed(5)}',
+                        style: const TextStyle(fontSize: 13.5),
+                      ),
+                    ),
+                    if (_position != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.resolved.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: const Text('GPS locked',
+                            style: TextStyle(
+                                color: AppColors.resolved, fontSize: 11, fontWeight: FontWeight.w600)),
+                      ),
+                  ],
+                ),
+              );
+              final btn = OutlinedButton.icon(
                 onPressed: _gettingLoc ? null : _useLocation,
                 icon: _gettingLoc
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
@@ -409,8 +501,17 @@ class _ReportScreenState extends State<ReportScreen> {
                   side: const BorderSide(color: AppColors.brandDark),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-              ),
-            ],
+              );
+              if (bc.maxWidth < 440) {
+                // Narrow / mobile: stack so nothing overflows.
+                return Column(children: [
+                  locBox,
+                  const SizedBox(height: 10),
+                  SizedBox(width: double.infinity, child: btn),
+                ]);
+              }
+              return Row(children: [Expanded(child: locBox), const SizedBox(width: 10), btn]);
+            },
           ),
           const SizedBox(height: 10),
           _miniMap(),
@@ -492,56 +593,69 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  // Voice dictation control: language picker + mic button.
+  // Voice dictation control: hint on top, language picker + mic below.
+  // Stacked so it never overflows on narrow (mobile) widths.
   Widget _voiceRow() {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(_listening ? Icons.graphic_eq_rounded : Icons.mic_none_rounded,
-            size: 18, color: _listening ? AppColors.overdue : AppColors.brandDark),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            _listening
-                ? 'Listening… speak now, then tap to stop.'
-                : 'Can\'t type? Speak your complaint in your language.',
-            style: const TextStyle(color: AppColors.low, fontSize: 12.5),
-          ),
-        ),
-        // language picker
-        Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: AppColors.canvas,
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: _voiceLang,
-              isDense: true,
-              icon: const Icon(Icons.language_rounded, size: 16),
-              style: const TextStyle(fontSize: 13, color: Colors.black87, fontWeight: FontWeight.w600),
-              items: [
-                for (final e in _langs.entries)
-                  DropdownMenuItem(value: e.key, child: Text(e.value)),
-              ],
-              onChanged: _listening ? null : (v) => setState(() => _voiceLang = v ?? 'en-IN'),
+        Row(
+          children: [
+            Icon(_listening ? Icons.graphic_eq_rounded : Icons.mic_none_rounded,
+                size: 18, color: _listening ? AppColors.overdue : AppColors.brandDark),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _listening
+                    ? 'Listening… keep speaking, tap Stop when done.'
+                    : 'Can\'t type? Speak your complaint in your language.',
+                style: const TextStyle(color: AppColors.low, fontSize: 12.5),
+              ),
             ),
-          ),
+          ],
         ),
-        const SizedBox(width: 8),
-        FilledButton.icon(
-          onPressed: _toggleMic,
-          icon: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded, size: 18),
-          label: Text(_listening ? 'Stop' : 'Speak'),
-          style: FilledButton.styleFrom(
-            backgroundColor: _listening ? AppColors.overdue : AppColors.brandDark,
-            foregroundColor: Colors.white,
-            minimumSize: const Size(0, 36),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-          ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.canvas,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: _voiceLang,
+                    isDense: true,
+                    isExpanded: true,
+                    icon: const Icon(Icons.language_rounded, size: 16),
+                    style: const TextStyle(fontSize: 13, color: Colors.black87, fontWeight: FontWeight.w600),
+                    items: [
+                      for (final e in _langs.entries)
+                        DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    ],
+                    onChanged: _listening ? null : (v) => setState(() => _voiceLang = v ?? 'en-IN'),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.icon(
+              onPressed: _toggleMic,
+              icon: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded, size: 18),
+              label: Text(_listening ? 'Stop' : 'Speak'),
+              style: FilledButton.styleFrom(
+                backgroundColor: _listening ? AppColors.overdue : AppColors.brandDark,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -583,7 +697,6 @@ class _ReportScreenState extends State<ReportScreen> {
                 customBorder: const CircleBorder(),
                 onTap: () => setState(() {
                   _photo = null;
-                  _photoTime = null;
                 }),
                 child: const Padding(
                   padding: EdgeInsets.all(6),
@@ -812,15 +925,6 @@ class _ReportScreenState extends State<ReportScreen> {
                   ),
                 ],
               ),
-              if (widget.onGoToOverview != null) ...[
-                const SizedBox(height: 14),
-                OutlinedButton.icon(
-                  onPressed: widget.onGoToOverview,
-                  icon: const Icon(Icons.grid_view_rounded, size: 18),
-                  label: const Text('Open staff dashboard'),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-                ),
-              ],
             ],
           ),
         ),

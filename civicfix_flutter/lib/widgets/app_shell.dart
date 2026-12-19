@@ -90,7 +90,10 @@ class _AppShellState extends State<AppShell> {
   Widget _content() {
     switch (_section) {
       case Section.overview:
-        return const OverviewScreen();
+        return OverviewScreen(
+          onOpenMap: () => _select(Section.map),
+          onOpenDepartments: () => _select(Section.departments),
+        );
       case Section.report:
         return ReportScreen(onGoToOverview: () => _switchRole(Role.staff));
       case Section.map:

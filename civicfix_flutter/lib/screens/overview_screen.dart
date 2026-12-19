@@ -9,7 +9,9 @@ import '../theme/app_theme.dart';
 import '../data/mock_data.dart';
 
 class OverviewScreen extends StatefulWidget {
-  const OverviewScreen({super.key});
+  const OverviewScreen({super.key, this.onOpenMap, this.onOpenDepartments});
+  final VoidCallback? onOpenMap;
+  final VoidCallback? onOpenDepartments;
   @override
   State<OverviewScreen> createState() => _OverviewScreenState();
 }
@@ -71,20 +73,27 @@ class _OverviewScreenState extends State<OverviewScreen> {
                 ),
                 _chip(Icons.calendar_today_rounded, date),
                 const SizedBox(width: 10),
-                Stack(
-                  children: [
-                    _chip(Icons.notifications_none_rounded, null),
-                    Positioned(
-                      right: 6,
-                      top: 6,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                            color: AppColors.overdue, shape: BoxShape.circle),
-                      ),
-                    ),
-                  ],
+                InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: widget.onOpenDepartments,
+                  child: Stack(
+                    children: [
+                      _chip(Icons.notifications_none_rounded, null),
+                      if (_overdue + _recurring + _unassigned > 0)
+                        Positioned(
+                          right: 2,
+                          top: 2,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                            decoration: BoxDecoration(
+                                color: AppColors.overdue, borderRadius: BorderRadius.circular(999)),
+                            child: Text('${_overdue + _recurring + _unassigned}',
+                                style: const TextStyle(
+                                    color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800)),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -152,11 +161,11 @@ class _OverviewScreenState extends State<OverviewScreen> {
             builder: (context, c) {
               final cards = [
                 _attnCard(Icons.warning_amber_rounded, AppColors.overdue,
-                    '$_overdue overdue', 'Past their SLA window — resolve first.', 'Resolve now'),
+                    '$_overdue overdue', 'Past their SLA window — resolve first.', 'Resolve now', widget.onOpenMap),
                 _attnCard(Icons.autorenew_rounded, AppColors.recurring,
-                    '$_recurring recurring', 'Fixed before, came back — chronic spot.', 'Investigate'),
+                    '$_recurring recurring', 'Fixed before, came back — chronic spot.', 'Investigate', widget.onOpenMap),
                 _attnCard(Icons.person_add_alt_1_rounded, AppColors.attn,
-                    '$_unassigned unassigned', 'Needs an owner to start the clock.', 'Assign now'),
+                    '$_unassigned unassigned', 'Needs an owner to start the clock.', 'Assign now', widget.onOpenDepartments),
               ];
               if (c.maxWidth > 760) {
                 return Row(
@@ -228,7 +237,10 @@ class _OverviewScreenState extends State<OverviewScreen> {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text('${c.area} · ${c.reportsCount}× reported',
+                Text(
+                    '${c.area} · ${c.reportsCount}× reported · ${c.assignee.isEmpty ? "Unassigned" : c.assignee}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: AppColors.low, fontSize: 11.5)),
               ],
             ),
@@ -257,7 +269,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
     );
   }
 
-  Widget _attnCard(IconData icon, Color color, String title, String body, String cta) {
+  Widget _attnCard(IconData icon, Color color, String title, String body, String cta, VoidCallback? onTap) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -283,7 +295,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton(
-              onPressed: () {},
+              onPressed: onTap ?? () {},
               style: FilledButton.styleFrom(
                 backgroundColor: color,
                 foregroundColor: Colors.white,
@@ -303,11 +315,11 @@ class _OverviewScreenState extends State<OverviewScreen> {
   // --- KPI row ---
   Widget _kpiRow() {
     final tiles = <Widget>[
-      _Kpi(icon: Icons.description_outlined, label: 'Open issues', value: '$_open', trend: '8% vs last week', up: true, color: AppColors.brand),
-      _Kpi(icon: Icons.schedule_rounded, label: 'Overdue', value: '$_overdue', trend: '15% vs last week', up: true, color: AppColors.overdue),
-      _Kpi(icon: Icons.person_add_alt_1_rounded, label: 'Unassigned', value: '$_unassigned', trend: '20% vs last week', up: true, color: AppColors.unassigned),
-      _Kpi(icon: Icons.bolt_rounded, label: 'Avg response', value: '10h 24m', trend: '5% vs last week', up: false, color: AppColors.inProgress),
-      _Kpi(icon: Icons.verified_outlined, label: 'Avg resolution', value: '18h 42m', trend: '7% vs last week', up: false, color: AppColors.resolved),
+      _Kpi(icon: Icons.description_outlined, label: 'Open issues', value: '$_open', trend: 'tap to see all', up: true, color: AppColors.brand, onTap: widget.onOpenDepartments),
+      _Kpi(icon: Icons.schedule_rounded, label: 'Overdue', value: '$_overdue', trend: 'past SLA', up: true, color: AppColors.overdue, onTap: widget.onOpenDepartments),
+      _Kpi(icon: Icons.person_add_alt_1_rounded, label: 'Unassigned', value: '$_unassigned', trend: 'need an owner', up: true, color: AppColors.unassigned, onTap: widget.onOpenDepartments),
+      _Kpi(icon: Icons.bolt_rounded, label: 'Avg first response', value: '19 min', trend: 'within target', up: false, color: AppColors.inProgress),
+      _Kpi(icon: Icons.verified_outlined, label: 'Avg resolution', value: '2h 40m', trend: 'within target', up: false, color: AppColors.resolved),
     ];
     return LayoutBuilder(
       builder: (context, c) {
@@ -328,7 +340,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
     final items = _all.where((c) => c.priority == 'high' || c.status != 'resolved').take(5).toList();
     return _Panel(
       title: 'High-priority issues',
-      trailing: const Text('View all', style: TextStyle(color: AppColors.brandDark, fontWeight: FontWeight.w600, fontSize: 13)),
+      trailing: _linkBtn('View all', widget.onOpenDepartments),
       child: Column(
         children: [
           for (final c in items) _priorityRow(c),
@@ -370,14 +382,20 @@ class _OverviewScreenState extends State<OverviewScreen> {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text('${c.lat.toStringAsFixed(4)}, ${c.lng.toStringAsFixed(4)}',
-                    style: const TextStyle(color: AppColors.low, fontSize: 11.5)),
+                Text(
+                    '${c.area}  ·  ${c.assignee.isEmpty ? "Unassigned" : "Handled by ${c.assignee}"}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        color: c.assignee.isEmpty ? AppColors.unassigned : AppColors.low,
+                        fontSize: 11.5,
+                        fontWeight: c.assignee.isEmpty ? FontWeight.w700 : FontWeight.w500)),
               ],
             ),
           ),
           _priorityPill(c.priority),
           const SizedBox(width: 8),
-          Text(c.overdue ? 'overdue' : '${c.hoursLeft}h left',
+          Text(c.slaText,
               style: TextStyle(
                   color: c.overdue ? AppColors.overdue : AppColors.low,
                   fontSize: 11.5,
@@ -391,36 +409,45 @@ class _OverviewScreenState extends State<OverviewScreen> {
 
   // --- map card + legend ---
   Widget _mapCard() {
-    int cnt(String s) => _all.where((c) => c.status == s).length;
     return _Panel(
       title: 'Live map',
-      trailing: const Text('View full map', style: TextStyle(color: AppColors.brandDark, fontWeight: FontWeight.w600, fontSize: 13)),
+      trailing: _linkBtn('View full map', widget.onOpenMap),
       child: Column(
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: SizedBox(
               height: 260,
-              child: FlutterMap(
-                options: MapOptions(initialCenter: const LatLng(17.42, 78.45), initialZoom: 11),
-                children: [
-                  TileLayer(
-                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.civicfix.app',
+              child: Stack(children: [
+                FlutterMap(
+                  options: MapOptions(initialCenter: const LatLng(17.42, 78.45), initialZoom: 11),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                      userAgentPackageName: 'com.civicfix.app',
+                    ),
+                    MarkerLayer(
+                      markers: _all.map((c) {
+                        return Marker(
+                          point: LatLng(c.lat, c.lng),
+                          width: 140,
+                          height: 40,
+                          alignment: Alignment.topCenter,
+                          child: _miniPin(c),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+                // tap-to-open overlay
+                Positioned.fill(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(onTap: widget.onOpenMap),
                   ),
-                  MarkerLayer(
-                    markers: _all.map((c) {
-                      final col = c.assigned ? statusColor(c.status) : AppColors.unassigned;
-                      return Marker(
-                        point: LatLng(c.lat, c.lng),
-                        width: 30,
-                        height: 30,
-                        child: Icon(Icons.location_on, color: col, size: 30),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
+                ),
+              ]),
             ),
           ),
           const SizedBox(height: 10),
@@ -428,13 +455,53 @@ class _OverviewScreenState extends State<OverviewScreen> {
             spacing: 14,
             runSpacing: 6,
             children: [
-              _legend(AppColors.open, '${cnt('open')} Open'),
-              _legend(AppColors.inProgress, '${cnt('in_progress')} In progress'),
-              _legend(AppColors.unassigned, '$_unassigned Unassigned'),
-              _legend(AppColors.resolved, '${cnt('resolved')} Resolved'),
+              for (final d in departments) _legend(departmentColor(d), d),
+              _legend(AppColors.low, 'Resolved'),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  // Compact labeled map pin (dept colour + type + recurring ring).
+  Widget _miniPin(Complaint c) {
+    final col = c.status == 'resolved' ? AppColors.low : departmentColor(c.department);
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: BoxDecoration(
+          color: col,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+              color: c.recurring ? AppColors.recurring : Colors.white,
+              width: c.recurring ? 2 : 1.3),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (c.recurring) ...[
+            const Icon(Icons.autorenew_rounded, size: 11, color: Colors.white),
+            const SizedBox(width: 2),
+          ],
+          Icon(typeIcon(c.type), size: 12, color: Colors.white),
+          const SizedBox(width: 3),
+          Text(typeLabel(c.type),
+              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+        ]),
+      ),
+      Container(width: 2, height: 7, color: col),
+    ]);
+  }
+
+  Widget _linkBtn(String text, VoidCallback? onTap) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text(text, style: const TextStyle(color: AppColors.brandDark, fontWeight: FontWeight.w700, fontSize: 13)),
+          const Icon(Icons.chevron_right_rounded, size: 16, color: AppColors.brandDark),
+        ]),
       ),
     );
   }
@@ -558,60 +625,64 @@ class _OverviewScreenState extends State<OverviewScreen> {
 }
 
 class _Kpi extends StatelessWidget {
-  const _Kpi({required this.icon, required this.label, required this.value, required this.trend, required this.up, required this.color});
+  const _Kpi({required this.icon, required this.label, required this.value, required this.trend, required this.up, required this.color, this.onTap});
   final IconData icon;
   final String label, value, trend;
   final bool up;
   final Color color;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
+    final tappable = onTap != null;
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-                child: Icon(icon, size: 17, color: color),
-              ),
-              const Spacer(),
-            ],
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.line),
           ),
-          const SizedBox(height: 12),
-          Text(value,
-              style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: [FontFeature.tabularFigures()])),
-          const SizedBox(height: 2),
-          Text(label, style: const TextStyle(color: AppColors.low, fontSize: 12.5, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(up ? Icons.north_east_rounded : Icons.south_east_rounded,
-                  size: 13, color: up ? AppColors.overdue : AppColors.resolved),
-              const SizedBox(width: 3),
+              Row(
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+                    child: Icon(icon, size: 17, color: color),
+                  ),
+                  const Spacer(),
+                  if (tappable)
+                    const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.low),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(value,
+                  style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: [FontFeature.tabularFigures()])),
+              const SizedBox(height: 2),
+              Text(label, style: const TextStyle(color: AppColors.low, fontSize: 12.5, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
               Flexible(
                 child: Text(trend,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         fontSize: 11.5,
-                        color: up ? AppColors.overdue : AppColors.resolved,
+                        color: tappable ? AppColors.brandDark : AppColors.low,
                         fontWeight: FontWeight.w600)),
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
