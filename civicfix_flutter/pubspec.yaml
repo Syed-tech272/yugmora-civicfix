@@ -30,6 +30,8 @@ dependencies:
   flutter:
     sdk: flutter
   google_fonts: ^8.1.0
+  geolocator: ^14.0.2
+  image_picker: ^1.2.1
   civicfix_client:
     path: ../civicfix_client
   serverpod_flutter: 4.2.0
