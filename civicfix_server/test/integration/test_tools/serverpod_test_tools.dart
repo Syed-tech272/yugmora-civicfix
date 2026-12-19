@@ -13,6 +13,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
 import 'dart:io' as _idi;
+import 'package:civicfix_server/src/generated/complaint.dart' as _ir0uq2z6;
 import 'package:civicfix_server/src/generated/greetings/greeting.dart'
     as _ic4unwop;
 import 'package:serverpod/serverpod.dart' as _is;
@@ -158,6 +159,8 @@ class TestEndpoints {
 
   late final _JwtRefreshEndpoint jwtRefresh;
 
+  late final _ComplaintEndpoint complaint;
+
   late final _GreetingEndpoint greeting;
 }
 
@@ -173,6 +176,10 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     jwtRefresh = _JwtRefreshEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    complaint = _ComplaintEndpoint(
       endpoints,
       serializationManager,
     );
@@ -625,6 +632,133 @@ class _JwtRefreshEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_iacs.AuthSuccess>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
+class _ComplaintEndpoint {
+  _ComplaintEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<_ir0uq2z6.Complaint> submitComplaint(
+    _ist.TestSessionBuilder sessionBuilder,
+    String description,
+    double lat,
+    double lng, {
+    required String type,
+    required String affects,
+    String? photoUrl,
+    required String deviceId,
+    required String email,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'complaint',
+            method: 'submitComplaint',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'complaint',
+          methodName: 'submitComplaint',
+          parameters: _ist.testObjectToJson({
+            'description': description,
+            'lat': lat,
+            'lng': lng,
+            'type': type,
+            'affects': affects,
+            'photoUrl': photoUrl,
+            'deviceId': deviceId,
+            'email': email,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_ir0uq2z6.Complaint>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_ir0uq2z6.Complaint>> listComplaints(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'complaint',
+            method: 'listComplaints',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'complaint',
+          methodName: 'listComplaints',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_ir0uq2z6.Complaint>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_ir0uq2z6.Complaint> applyRouting(
+    _ist.TestSessionBuilder sessionBuilder,
+    int id,
+    String type,
+    String team,
+    String area,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'complaint',
+            method: 'applyRouting',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'complaint',
+          methodName: 'applyRouting',
+          parameters: _ist.testObjectToJson({
+            'id': id,
+            'type': type,
+            'team': team,
+            'area': area,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_ir0uq2z6.Complaint>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

@@ -372,6 +372,7 @@ class EndpointComplaint extends _isc.EndpointRef {
     required String affects,
     String? photoUrl,
     required String deviceId,
+    required String email,
   }) => caller.callServerEndpoint<_ira1suih.Complaint>(
     'complaint',
     'submitComplaint',
@@ -383,6 +384,7 @@ class EndpointComplaint extends _isc.EndpointRef {
       'affects': affects,
       'photoUrl': photoUrl,
       'deviceId': deviceId,
+      'email': email,
     },
   );
 

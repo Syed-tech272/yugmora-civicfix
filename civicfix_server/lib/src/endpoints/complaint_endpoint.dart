@@ -82,6 +82,7 @@ class ComplaintEndpoint extends Endpoint {
     String affects = 'street',
     String? photoUrl,
     String deviceId = '',
+    String email = '',
   }) async {
     // Security layer 1: throttle.
     if (_rateLimited(deviceId)) {
@@ -97,6 +98,10 @@ class ComplaintEndpoint extends Endpoint {
       throw Exception('Location is out of range.');
     }
     final cleanType = _deptFor.containsKey(type) ? type : 'other';
+    // Accept the email only if it looks valid; otherwise drop it (no email sent).
+    final cleanEmail = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim())
+        ? email.trim()
+        : '';
     final affectedPeople = affects == 'area' ? 800 : (affects == 'me' ? 20 : 150);
     final now = DateTime.now();
 
@@ -161,6 +166,7 @@ class ComplaintEndpoint extends Endpoint {
           'lng': saved.lng,
           'type': saved.type,
           'affects': affects,
+          'email': cleanEmail,
         }));
         final response = await request.close().timeout(const Duration(seconds: 10));
         await response.drain<void>();

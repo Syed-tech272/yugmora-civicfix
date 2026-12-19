@@ -394,6 +394,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String>(),
               nullable: false,
             ),
+            'email': _is.ParameterDescription(
+              name: 'email',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
           },
           call:
               (
@@ -409,6 +414,7 @@ class Endpoints extends _is.EndpointDispatch {
                     affects: params['affects'],
                     photoUrl: params['photoUrl'],
                     deviceId: params['deviceId'],
+                    email: params['email'],
                   ),
         ),
         'listComplaints': _is.MethodConnector(

@@ -21,6 +21,7 @@ class _ReportScreenState extends State<ReportScreen> {
   final _desc = TextEditingController();
   final _address = TextEditingController();
   final _phone = TextEditingController();
+  final _email = TextEditingController();
   final _picker = ImagePicker();
 
   final _voice = createVoiceController();
@@ -90,6 +91,7 @@ class _ReportScreenState extends State<ReportScreen> {
     _desc.dispose();
     _address.dispose();
     _phone.dispose();
+    _email.dispose();
     super.dispose();
   }
 
@@ -202,6 +204,12 @@ class _ReportScreenState extends State<ReportScreen> {
       setState(() => _error = 'Add the address.');
       return;
     }
+    final email = _email.text.trim();
+    if (email.isNotEmpty &&
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      setState(() => _error = 'That email doesn\'t look right. Leave it blank or fix it.');
+      return;
+    }
     if (!_confirm) {
       setState(() => _error = 'Please tick the confirmation box.');
       return;
@@ -211,10 +219,19 @@ class _ReportScreenState extends State<ReportScreen> {
       final t = _photoTime ?? DateTime.now();
       final hh = t.hour.toString().padLeft(2, '0');
       final mm = t.minute.toString().padLeft(2, '0');
+      final eta = switch (_riskBand) {
+        'Critical' => '30 minutes',
+        'High' => '45 minutes',
+        'Medium' => '2 hours',
+        _ => '24 hours',
+      };
+      final emailLine = email.isEmpty
+          ? ''
+          : ' A confirmation with the expected arrival time (~$eta) will be emailed to $email.';
       _success =
           'Demo: complaint captured (${_riskBand.toLowerCase()} priority, score $_riskScore) '
           'with a live photo taken at $hh:$mm and GPS locked at the same moment, '
-          'routed to the ${_deptFor[_category]} department — ${_teamFor[_category]} team. '
+          'routed to the ${_deptFor[_category]} department — ${_teamFor[_category]} team.$emailLine '
           '(Live sending turns on once the backend endpoint is connected.)';
     });
   }
@@ -415,6 +432,23 @@ class _ReportScreenState extends State<ReportScreen> {
           const SizedBox(height: 6),
           const Text('We may contact you for updates on your complaint.',
               style: TextStyle(color: AppColors.low, fontSize: 12)),
+          const SizedBox(height: 20),
+          _label('Email', optional: true,
+              helper: 'We\'ll email you a confirmation and the expected arrival time of the team.'),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            decoration: _dec(hint: 'you@example.com'),
+            onChanged: (_) {
+              if (_error != null || _success != null) {
+                setState(() {
+                  _error = null;
+                  _success = null;
+                });
+              }
+            },
+          ),
           const SizedBox(height: 16),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
