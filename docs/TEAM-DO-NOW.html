@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CivicFix — do now</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1116;--panel:#161b22;--panel2:#1c232d;--ink:#e8edf3;--mut:#9aa4b2;--line:#2a323d;
+--ok:#39d98a;--syed:#ff6d5a;--anas:#c792ea;--nazeer:#54c5f8;--ibrahim:#39d98a;--warn:#ffcf5c;}
+@media (prefers-color-scheme: light){:root{--bg:#f4f6f9;--panel:#fff;--panel2:#eef2f6;--ink:#141a21;--mut:#5a6673;--line:#dde3ea;--ok:#17a866;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.55;font-size:15px}
+.wrap{max-width:1080px;margin:0 auto;padding:26px 18px 70px}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif}
+h1{font-size:clamp(26px,5vw,38px);margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 18px}
+.live{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:color-mix(in srgb,var(--ok) 13%,transparent);border:1px solid var(--ok);border-radius:12px;padding:12px 16px;margin:12px 0 20px;font-size:14px}
+.live b{color:var(--ok)}
+.live code,code{background:var(--panel2);padding:1px 7px;border-radius:5px;font-size:13px;font-family:ui-monospace,monospace}
+.step0{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:0 0 22px}
+.step0 h2{margin:0 0 8px;font-size:18px}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;font-size:12.5px;font-family:ui-monospace,monospace;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-left-width:5px;border-radius:12px;padding:16px 18px}
+.card.syed{border-left-color:var(--syed)} .card.anas{border-left-color:var(--anas)}
+.card.nazeer{border-left-color:var(--nazeer)} .card.ibrahim{border-left-color:var(--ibrahim)}
+.card h2{margin:0 0 2px;font-size:19px}
+.card .who{font-size:12.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.card .folder{font-size:13px;color:var(--mut);margin:4px 0 10px}
+ol,ul{margin:8px 0;padding-left:20px}li{margin:4px 0}
+.lbl{font-size:12px;font-weight:600;color:var(--mut);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+.rules{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-top:22px}
+.rules h2{margin:0 0 8px;font-size:18px}
+.gold{background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid var(--warn);border-radius:10px;padding:10px 14px;margin:10px 0;font-weight:500}
+a{color:var(--nazeer)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>CivicFix — what to do RIGHT NOW</h1>
+<p class="sub">AI domain · n8n + Serverpod + Flutter · the backend is already live, so nobody fights App Studio.</p>
+
+<div class="live">
+<span>✅ <b>Backend is LIVE on Serverpod Cloud</b></span>
+<span>API: <code>https://civicfix.api.serverpod.space/</code></span>
+<span>Repo: <a href="https://github.com/Syed-tech272/yugmora-civicfix">github.com/Syed-tech272/yugmora-civicfix</a></span>
+</div>
+
+<div class="step0">
+<h2>Step 0 — EVERYONE does this first (5 min)</h2>
+<ol>
+<li>Accept the GitHub invite (check email), then clone:
+<pre>git clone https://github.com/Syed-tech272/yugmora-civicfix.git
+cd yugmora-civicfix</pre></li>
+<li>Open it in <b>VS Code</b> (+ the Flutter extension). <b>No App Studio needed.</b></li>
+<li>Flutter people: in <code>civicfix_flutter/assets/config.json</code> set
+<pre>"apiUrl": "https://civicfix.api.serverpod.space/"</pre></li>
+<li>Check Flutter works: <code>flutter --version</code>. If "not recognized" → tell Syed.</li>
+</ol>
+</div>
+
+<div class="cards">
+
+  <div class="card syed">
+    <div class="who">You</div><h2>Syed — n8n brain + lead</h2>
+    <div class="folder">works in: n8n (browser) + redeploys the backend</div>
+    <ul>
+      <li>Build the <b>n8n workflow</b>: Webhook → <b>Gemini classify</b> (free) → map type→team → call back the Serverpod API <code>applyRouting</code>.</li>
+      <li>When Anas finishes the backend, redeploy: <code>cd civicfix_server &amp;&amp; serverpod cloud deploy</code>.</li>
+      <li>Keep everyone unblocked; own the demo.</li>
+    </ul>
+    <div class="lbl">team mapping</div>
+    <pre>pothole → Roads   garbage → Sanitation   streetlight → Electricity</pre>
+  </div>
+
+  <div class="card anas">
+    <div class="who">Teammate</div><h2>Anas — Serverpod backend</h2>
+    <div class="folder">folder: <code>civicfix_server</code></div>
+    <ul><li>Open <code>civicfix_server</code> in VS Code → open Claude → <b>paste the prompt below</b> → "build step by step."</li>
+    <li>When done, tell Syed to redeploy.</li></ul>
+    <div class="lbl">paste to your AI</div>
+<pre>This is a Serverpod 4 project (civicfix) ALREADY created and deployed to Serverpod
+Cloud — do NOT create a new project or install Flutter/SDK. Work in civicfix_server.
+Build one step, then stop. App = "CivicFix": a citizen reports a city problem; we
+classify + route it.
+STEP 1 — Add a Serverpod model "Complaint" (.spy.yaml in lib/src/models/):
+  type:String  description:String  photoUrl:String?  lat:double  lng:double
+  area:String?  status:String  team:String?  createdAt:DateTime  updatedAt:DateTime
+Then run `serverpod generate` and create the migration.
+STEP 2 — ComplaintEndpoint (lib/src/endpoints/):
+ - submitComplaint(session, description, lat, lng, {type, photoUrl}) -> build Complaint
+   status "received", timestamps now, insert with Complaint.db.insertRow, then POST
+   {id,description,lat,lng} to env var N8N_WEBHOOK_URL in try/catch (failure must not
+   block the save). Return it.
+ - listComplaints(session) -> all complaints newest first.
+ - applyRouting(session, id, type, team, area) -> set status "routed" + those fields.
+Never edit generated code. Explain each file + how to test, then stop.</pre>
+  </div>
+
+  <div class="card nazeer">
+    <div class="who">Teammate</div><h2>Nazeer — Flutter citizen app</h2>
+    <div class="folder">folder: <code>civicfix_flutter</code> (citizen screen)</div>
+    <ul><li>Open <code>civicfix_flutter</code> → Claude → paste below → "build step by step."</li>
+    <li>Run it: <code>flutter run -d chrome</code> (light — no crash).</li></ul>
+    <div class="lbl">paste to your AI</div>
+<pre>Serverpod 4 Flutter app (civicfix_flutter) ALREADY created — do NOT create a project
+or install Flutter. Backend live at https://civicfix.api.serverpod.space/ . Work in
+civicfix_flutter. Build one step, then stop.
+First set assets/config.json apiUrl to "https://civicfix.api.serverpod.space/".
+Build a CITIZEN REPORT screen: a "Describe the problem" text field; a "Use my location"
+button (geolocator) that gets GPS lat/lng; an optional photo button (image_picker, skip
+upload if fiddly); a "Report" button that calls the generated client's
+submitComplaint(description, lat, lng); after submit show "Received" then the live status
+by re-fetching. Keep it clean. Explain each file + how to run (flutter run -d chrome), stop.</pre>
+  </div>
+
+  <div class="card ibrahim">
+    <div class="who">Teammate</div><h2>Ibrahim — Flutter dashboard + demo</h2>
+    <div class="folder">folder: <code>civicfix_flutter</code> (dashboard screen) + owns GitHub/demo</div>
+    <ul><li>Open <code>civicfix_flutter</code> → Claude → paste below → "build step by step."</li>
+    <li>Run it: <code>flutter run -d chrome</code>.</li></ul>
+    <div class="lbl">paste to your AI</div>
+<pre>Serverpod 4 Flutter app (civicfix_flutter) ALREADY created — do NOT create a project or
+install Flutter. Backend live at https://civicfix.api.serverpod.space/ . Work in
+civicfix_flutter. Build one step, then stop.
+Build a STAFF DASHBOARD screen: a live list from client.complaint.listComplaints()
+newest-first showing type, description, team, status, time, refreshing every 3s; colour
+the status (received=grey, routed=blue, escalated=red, resolved=green); and a map using
+the flutter_map package with OpenStreetMap tiles (free, no key:
+https://tile.openstreetmap.org/{z}/{x}/{y}.png) with a pin per complaint at its lat/lng.
+Keep it simple. Explain each file + how to run (flutter run -d chrome), then stop.</pre>
+  </div>
+
+</div>
+
+<div class="rules">
+<h2>Rules — read these</h2>
+<div class="gold">⏱ GOAL: a <b>working end-to-end happy path</b> (report → shows on dashboard, routed) as early as possible. Everything after = make it robust + demo-ready.</div>
+<ul>
+<li><b>Different files, no clashes:</b> Anas → <code>civicfix_server</code> only. Nazeer &amp; Ibrahim → <code>civicfix_flutter</code> but <b>different screens</b>.</li>
+<li><b>Branch + push often:</b> each on <code>feat/&lt;name&gt;</code>, open a Pull Request, Ibrahim merges. Merge small &amp; often.</li>
+<li><b>Free only:</b> Gemini free tier · OpenStreetMap · Telegram/Gmail. No Google Maps API, no paid services.</li>
+<li><b>Never commit secrets</b> — especially <code>config/passwords.yaml</code> (already git-ignored). Synthetic data only.</li>
+<li><b>If you're blocked waiting on someone:</b> mock their part with fake data and keep building.</li>
+</ul>
+</div>
+
+</div>
+</body>
+</html>
