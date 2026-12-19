@@ -122,17 +122,18 @@
     },
     {
       "parameters": {
-        "fromEmail": "civicfix@example.com",
-        "toEmail": "={{ $json.deptEmail }}",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.deptEmail }}",
         "subject": "={{ $json.deptSubject }}",
-        "emailFormat": "text",
-        "text": "={{ $json.deptBody }}",
+        "emailType": "text",
+        "message": "={{ $json.deptBody }}",
         "options": {}
       },
       "id": "a1111111-0000-0000-0000-000000000002",
       "name": "Email Department",
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
       "position": [
         1136,
         -40
@@ -175,17 +176,18 @@
     },
     {
       "parameters": {
-        "fromEmail": "civicfix@example.com",
-        "toEmail": "={{ $json.citizenEmail }}",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.citizenEmail }}",
         "subject": "={{ $json.citizenSubject }}",
-        "emailFormat": "text",
-        "text": "={{ $json.citizenBody }}",
+        "emailType": "text",
+        "message": "={{ $json.citizenBody }}",
         "options": {}
       },
       "id": "a1111111-0000-0000-0000-000000000004",
       "name": "Email Citizen",
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
       "position": [
         1360,
         160
@@ -206,17 +208,18 @@
     },
     {
       "parameters": {
-        "fromEmail": "civicfix@example.com",
-        "toEmail": "syedsajju48@gmail.com",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "syedsajju48@gmail.com",
         "subject": "=[CivicFix] Workflow FAILED - {{ $json.execution.lastNodeExecuted }}",
-        "emailFormat": "text",
-        "text": "=CivicFix workflow FAILED.\n\nWorkflow: {{ $json.workflow.name }}\nExecution: {{ $json.execution.id }}\nFailed node: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\n\nOpen in n8n: {{ $json.execution.url }}",
+        "emailType": "text",
+        "message": "=CivicFix workflow FAILED.\n\nWorkflow: {{ $json.workflow.name }}\nExecution: {{ $json.execution.id }}\nFailed node: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\n\nOpen in n8n: {{ $json.execution.url }}",
         "options": {}
       },
       "id": "e2222222-0000-0000-0000-000000000002",
       "name": "Email Failure Alert",
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
       "position": [
         240,
         220
