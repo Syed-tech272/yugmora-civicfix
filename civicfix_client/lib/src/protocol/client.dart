@@ -411,6 +411,18 @@ class EndpointComplaint extends _isc.EndpointRef {
     {'limit': limit},
   );
 
+  /// Maintenance: wipe all complaints. Gated by the ADMIN_RESET_KEY secret,
+  /// which lives only in the server's environment (a Serverpod Cloud secret),
+  /// never in the code or the repo. If the secret is unset, this always
+  /// refuses — so it can't be abused even if someone reads the source.
+  /// Returns rows deleted, or -1 if the key is wrong/unset.
+  _ida.Future<int> clearComplaints(String key) =>
+      caller.callServerEndpoint<int>(
+        'complaint',
+        'clearComplaints',
+        {'key': key},
+      );
+
   /// Update a complaint after the AI classifier decides type/team/area.
   _ida.Future<_ira1suih.Complaint> applyRouting(
     int id,

@@ -17,6 +17,7 @@ complaint:
   - submitComplaint:
   - listComplaints:
   - recentSecurityEvents:
+  - clearComplaints:
   - applyRouting:
 greeting:
   - hello:

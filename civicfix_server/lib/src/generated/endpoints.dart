@@ -458,6 +458,25 @@ class Endpoints extends _is.EndpointDispatch {
                     limit: params['limit'],
                   ),
         ),
+        'clearComplaints': _is.MethodConnector(
+          name: 'clearComplaints',
+          params: {
+            'key': _is.ParameterDescription(
+              name: 'key',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['complaint'] as _ikkv7sdc.ComplaintEndpoint)
+                  .clearComplaints(
+                    session,
+                    params['key'],
+                  ),
+        ),
         'applyRouting': _is.MethodConnector(
           name: 'applyRouting',
           params: {

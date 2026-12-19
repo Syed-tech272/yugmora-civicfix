@@ -198,25 +198,26 @@ class ComplaintEndpoint extends Endpoint {
       );
     }
 
-    // Security layer 2: input validation + sanitisation.
-    // Strip control chars and angle brackets (defuses HTML/script injection
-    // before the text is ever shown in a dashboard).
-    final hadMarkup =
-        RegExp(r'[<>]').hasMatch(description) ||
-        RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]').hasMatch(description);
-    final desc = description
-        .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), '')
-        .replaceAll(RegExp(r'[<>]'), '')
-        .trim();
-    if (hadMarkup && desc.isNotEmpty) {
-      // The dangerous characters were stripped — log it as a neutralised attack.
+    // Security layer 2: input validation.
+    // HTML/script tags have no place in a complaint — a real citizen never
+    // types them. Treat any as an injection attack: block it (so it never
+    // reaches the dashboard) and flag it on the Security Wall. Control chars
+    // are stripped silently.
+    if (RegExp(r'[<>]').hasMatch(description)) {
       _flag(
         session,
         'injection',
-        'HTML/script characters stripped from input',
+        'HTML/script injection attempt blocked',
         true,
       );
+      throw SubmitError(
+        reason: 'injection',
+        message: 'HTML or script tags are not allowed in a report.',
+      );
     }
+    final desc = description
+        .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), '')
+        .trim();
     if (desc.isEmpty) {
       throw SubmitError(
         reason: 'empty',
@@ -358,6 +359,25 @@ class ComplaintEndpoint extends Endpoint {
   }) async {
     final n = limit.clamp(1, 200);
     return _securityLog.reversed.take(n).toList();
+  }
+
+  /// Maintenance: wipe all complaints. Gated by the ADMIN_RESET_KEY secret,
+  /// which lives only in the server's environment (a Serverpod Cloud secret),
+  /// never in the code or the repo. If the secret is unset, this always
+  /// refuses — so it can't be abused even if someone reads the source.
+  /// Returns rows deleted, or -1 if the key is wrong/unset.
+  Future<int> clearComplaints(Session session, String key) async {
+    final expected = Platform.environment['ADMIN_RESET_KEY'] ?? '';
+    if (expected.isEmpty || key != expected) return -1;
+    final all = await Complaint.db.find(session);
+    for (final c in all) {
+      await Complaint.db.deleteRow(session, c);
+    }
+    session.log(
+      'clearComplaints removed ${all.length} rows',
+      level: LogLevel.info,
+    );
+    return all.length;
   }
 
   /// Update a complaint after the AI classifier decides type/team/area.
