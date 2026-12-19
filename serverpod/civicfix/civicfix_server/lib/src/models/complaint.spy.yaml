@@ -1,0 +1,15 @@
+class: Complaint
+
+table: complaints
+
+fields:
+  type: String
+  description: String
+  photoUrl: String?
+  lat: double
+  lng: double
+  area: String?
+  status: String
+  team: String?
+  createdAt: DateTime
+  updatedAt: DateTime
