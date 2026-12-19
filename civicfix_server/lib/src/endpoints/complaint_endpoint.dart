@@ -269,21 +269,6 @@ class ComplaintEndpoint extends Endpoint {
     );
   }
 
-  /// Maintenance: wipe all complaints (resets demo data). Guarded by a key so
-  /// it can't be triggered casually. Returns how many rows were deleted.
-  Future<int> clearComplaints(Session session, String key) async {
-    if (key != 'civicfix-reset-2026') return -1;
-    final all = await Complaint.db.find(session);
-    for (final c in all) {
-      await Complaint.db.deleteRow(session, c);
-    }
-    session.log(
-      'clearComplaints removed ${all.length} rows',
-      level: LogLevel.info,
-    );
-    return all.length;
-  }
-
   /// Update a complaint after the AI classifier decides type/team/area.
   Future<Complaint> applyRouting(
     Session session,

@@ -400,15 +400,6 @@ class EndpointComplaint extends _isc.EndpointRef {
         {},
       );
 
-  /// Maintenance: wipe all complaints (resets demo data). Guarded by a key so
-  /// it can't be triggered casually. Returns how many rows were deleted.
-  _ida.Future<int> clearComplaints(String key) =>
-      caller.callServerEndpoint<int>(
-        'complaint',
-        'clearComplaints',
-        {'key': key},
-      );
-
   /// Update a complaint after the AI classifier decides type/team/area.
   _ida.Future<_ira1suih.Complaint> applyRouting(
     int id,
