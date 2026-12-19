@@ -6,11 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../theme/app_theme.dart';
 import '../services/voice_input.dart';
+import '../services/camera_capture.dart';
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key, this.onGoToOverview});
@@ -24,7 +24,6 @@ class _ReportScreenState extends State<ReportScreen> {
   final _address = TextEditingController();
   final _phone = TextEditingController();
   final _email = TextEditingController();
-  final _picker = ImagePicker();
 
   final _voice = createVoiceController();
   bool _listening = false;
@@ -180,13 +179,10 @@ class _ReportScreenState extends State<ReportScreen> {
   // can't be paired with a fake location (or an old screenshot re-used).
   Future<void> _capturePhoto() async {
     try {
-      final f = await _picker.pickImage(
-        source: ImageSource.camera,
-        preferredCameraDevice: CameraDevice.rear,
-        imageQuality: 80,
-      );
-      if (f == null) return;
-      final bytes = await f.readAsBytes();
+      // On the web this opens a live in-app camera (desktop + mobile); on a
+      // device build it opens the native rear camera. Either way: no gallery.
+      final bytes = await captureFromCamera(context);
+      if (bytes == null) return;
       if (!mounted) return;
       setState(() {
         _photo = bytes;
@@ -198,7 +194,7 @@ class _ReportScreenState extends State<ReportScreen> {
     } on Exception catch (e) {
       if (!mounted) return;
       setState(() => _error =
-          'Could not open the camera: $e. On a laptop, allow camera access when the browser asks.');
+          'Could not open the camera: $e. Allow camera access when the browser asks.');
     }
   }
 
