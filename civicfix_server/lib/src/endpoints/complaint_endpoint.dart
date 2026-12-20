@@ -114,6 +114,71 @@ class ComplaintEndpoint extends Endpoint {
     'other': 'Roads',
   };
 
+  // Keyword classification from the description. A citizen can just describe the
+  // problem ("mosquitoes everywhere", "garbage piling up", "sewage overflow")
+  // and still reach the right department, whatever the form's category guessed.
+  static const Map<String, List<String>> _keywords = {
+    'drainage': [
+      'sewage',
+      'sewer',
+      'drain',
+      'waterlog',
+      'water log',
+      'flood',
+      'overflow',
+      'manhole',
+      'stagnant',
+      'standing water',
+    ],
+    'garbage': [
+      'garbage',
+      'trash',
+      'bin',
+      'waste',
+      'dump',
+      'litter',
+      'rubbish',
+      'mosquito',
+      'mosquitoes',
+      'dengue',
+      'malaria',
+      'breeding',
+      'fogging',
+      'pest',
+      'sanitation',
+      'stink',
+    ],
+    'streetlight': [
+      'streetlight',
+      'street light',
+      'street lamp',
+      'lamp post',
+      'light pole',
+      'dark street',
+      'no light',
+    ],
+    'pothole': [
+      'pothole',
+      'crater',
+      'speed breaker',
+      'asphalt',
+      'broken road',
+      'road damage',
+    ],
+  };
+
+  // Decide the issue type: the description wins when it clearly names an issue,
+  // otherwise fall back to the form's category, otherwise 'other'.
+  String _classify(String desc, String formType) {
+    final d = desc.toLowerCase();
+    for (final entry in _keywords.entries) {
+      for (final word in entry.value) {
+        if (d.contains(word)) return entry.key;
+      }
+    }
+    return _deptFor.containsKey(formType) ? formType : 'other';
+  }
+
   // Risk-based triage score (0–100): severity + reach + repeat reports + overdue.
   int _risk(String type, int affectedPeople, int reportsCount, bool overdue) {
     var s = switch (type) {
@@ -248,7 +313,7 @@ class ComplaintEndpoint extends Endpoint {
         message: 'Location is out of range.',
       );
     }
-    final cleanType = _deptFor.containsKey(type) ? type : 'other';
+    final cleanType = _classify(desc, type);
     // Accept the email only if it looks valid; otherwise drop it (no email sent).
     final cleanEmail =
         RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim())
@@ -295,7 +360,11 @@ class ComplaintEndpoint extends Endpoint {
           'Duplicate merged into complaint #${c.id} (now ${newCount}x reported)',
           level: LogLevel.info,
         );
-        return Complaint.db.updateRow(session, merged);
+        final updated = await Complaint.db.updateRow(session, merged);
+        // Escalation: a repeat report still notifies n8n, so the department
+        // and citizen are emailed again with the raised priority / count.
+        await _fireWebhook(session, updated, affects, cleanEmail);
+        return updated;
       }
     }
 
@@ -320,36 +389,48 @@ class ComplaintEndpoint extends Endpoint {
     );
     final saved = await Complaint.db.insertRow(session, complaint);
 
-    // Hand off to n8n (the AI brain) if the webhook is configured.
-    final webhookUrl = Platform.environment['N8N_WEBHOOK_URL'];
-    if (webhookUrl != null && webhookUrl.isNotEmpty) {
-      final client = HttpClient();
-      try {
-        final request = await client.postUrl(Uri.parse(webhookUrl));
-        request.headers.contentType = ContentType.json;
-        request.write(
-          jsonEncode({
-            'id': saved.id,
-            'description': saved.description,
-            'lat': saved.lat,
-            'lng': saved.lng,
-            'type': saved.type,
-            'affects': affects,
-            'email': cleanEmail,
-          }),
-        );
-        final response = await request.close().timeout(
-          const Duration(seconds: 10),
-        );
-        await response.drain<void>();
-      } catch (error) {
-        session.log('n8n webhook failed: $error', level: LogLevel.warning);
-      } finally {
-        client.close();
-      }
-    }
+    // Hand off to n8n (the AI brain) for classification, geocoding and email.
+    await _fireWebhook(session, saved, affects, cleanEmail);
 
     return saved;
+  }
+
+  /// Hand a complaint to the n8n webhook (the AI brain) if it's configured.
+  /// Called for a brand-new complaint and for an escalated repeat, so a repeat
+  /// report still triggers the department + citizen emails.
+  Future<void> _fireWebhook(
+    Session session,
+    Complaint c,
+    String affects,
+    String email,
+  ) async {
+    final webhookUrl = Platform.environment['N8N_WEBHOOK_URL'];
+    if (webhookUrl == null || webhookUrl.isEmpty) return;
+    final client = HttpClient();
+    try {
+      final request = await client.postUrl(Uri.parse(webhookUrl));
+      request.headers.contentType = ContentType.json;
+      request.write(
+        jsonEncode({
+          'id': c.id,
+          'description': c.description,
+          'lat': c.lat,
+          'lng': c.lng,
+          'type': c.type,
+          'affects': affects,
+          'email': email,
+          'reportsCount': c.reportsCount,
+        }),
+      );
+      final response = await request.close().timeout(
+        const Duration(seconds: 10),
+      );
+      await response.drain<void>();
+    } catch (error) {
+      session.log('n8n webhook failed: $error', level: LogLevel.warning);
+    } finally {
+      client.close();
+    }
   }
 
   /// All complaints, newest first (for the staff dashboard / analytics).
